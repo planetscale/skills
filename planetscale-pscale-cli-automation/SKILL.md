@@ -46,6 +46,9 @@ browser; use `pscale auth login --format json`.
 - Use **`pscale sql`**, not `pscale shell` (shell requires a TTY).
 - Default SQL role is **reader**; pass `--role admin` (or writer/readwriter) for
   writes. Match `pscale shell` semantics for `--role` and `--replica`.
+- `pscale service-token create` and `pscale service-token duplicate` require
+  `--ttl <seconds>`; `pscale service-token update --ttl never` no longer
+  removes expiration.
 - **`--force`** is per subcommand only (e.g. `database delete … --force`, `pscale
   sql … --force`). There is no global `--force` or `PSCALE_FORCE`.
 - **`--format json` alone never skips confirmations** — add `--force` on the

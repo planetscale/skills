@@ -165,7 +165,9 @@ for the same fingerprint/recommendation ID).
   autonomously unless the authorization names the specific budget.
 - **Credential expiry enforcement** (daily): delete or flag passwords
   past the authorized max age, only where the authorization lists the
-  affected roles and a rotation runbook exists.
+  affected roles or service tokens and a rotation runbook exists. New
+  service tokens require a TTL; existing no-expiration service tokens keep
+  working until edited, then must receive a TTL.
 
 ### Loop anti-patterns
 
@@ -186,6 +188,11 @@ For read queries:
   branch has replicas configured (`use_replica: true`). Set
   `use_replica: false` only when the task needs primary-read semantics, such
   as checking immediately-after-write state or primary-only behavior.
+- For Postgres connection strings outside MCP, `|replica` chooses an available
+  replica and `|r-...` pins to a specific stable replica token. Do not treat a
+  stable token as read-only isolation: if that replica is promoted, token
+  connections go to the new primary, and token connections fail instead of
+  falling back while the replica is unavailable.
 - Add source tags/comments for agent work.
 - Avoid unbounded scans.
 - Avoid `EXPLAIN ANALYZE` on production unless explicitly approved.

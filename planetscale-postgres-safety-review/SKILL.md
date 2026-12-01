@@ -175,6 +175,8 @@ Check:
 - Whether app uses direct port 5432 or PgBouncer port 6432.
 - Whether connection pool size matches runtime and deployment model.
 - Whether serverless or edge environments can create connection storms.
+- Whether read-only jobs use generic replica routing (`|replica`) or a
+  specific stable replica token (`|r-...`) in the Postgres username.
 - Live connection/session pressure through `pscale branch connections top`,
   including blockers and idle-in-transaction sessions when diagnosing active
   incidents.
@@ -186,6 +188,10 @@ Recommend:
 
 - Use PgBouncer for high-churn application connections where transaction-pooling limitations are acceptable.
 - Use direct connections for session-dependent features that PgBouncer transaction mode cannot support.
+- Use stable replica tokens only when a reporting job, backfill, or diagnostic
+  needs the same replica across maintenance or resize. Make callers retry:
+  token connections do not fall back to another replica, and if the replica is
+  promoted they connect to the new primary.
 - Use AWS PrivateLink or GCP Private Service Connect for private network requirements.
 - Use IP restrictions to reduce public exposure.
 - Be explicit that private connectivity does not automatically block public access; IP restrictions or equivalent controls are required for private-only posture.
