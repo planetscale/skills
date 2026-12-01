@@ -52,6 +52,8 @@ Always requires explicit approval:
 - Enable/disable extensions or settings that require restart.
 - Create/update/delete role.
 - Reset passwords.
+- Create, duplicate, update, or delete service tokens, including expiration,
+  permissions, or IP restrictions.
 - Change pg_strict settings.
 - Change connection pooling behavior.
 - Change IP restrictions, PrivateLink, PSC, or public access.

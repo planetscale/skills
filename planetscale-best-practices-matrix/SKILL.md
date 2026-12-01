@@ -49,6 +49,12 @@ Recommend:
 - Put database targeting and safety rules in `AGENTS.md`.
 - Agents generate PRs/issues/change plans; humans approve database changes.
 
+### Service tokens
+
+Recommend least-privilege service tokens with explicit expiration dates. New
+service tokens and duplicates require a TTL; existing no-expiration tokens keep
+working until edited, then must receive one.
+
 ### SQLCommenter / query tags
 
 Recommend:
@@ -135,6 +141,13 @@ policies there so backup posture changes are reviewed as infrastructure code.
 ### PgBouncer and connection pooling
 
 Recommend where connection churn or serverless/edge behavior creates pressure, subject to transaction-pooling limitations.
+
+### Replica targeting
+
+Recommend `|replica` for normal read distribution and stable replica tokens
+(`|r-...`) only when a job needs the same Postgres replica across maintenance or
+resize. Stable-token connections require retry handling, do not fall back to
+another replica, and follow the replica if it is promoted.
 
 ### Private connectivity and IP restrictions
 

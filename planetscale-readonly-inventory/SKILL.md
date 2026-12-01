@@ -23,6 +23,8 @@ Allowed by default:
 - Read backup schedules and restore metadata.
 - Read branch schema.
 - Inspect live connection/session metadata with the Connections CLI view.
+- Read service token metadata such as names, permissions, expiration, and IP
+  restrictions; never emit or request token values.
 - Inspect repository files for frameworks, ORMs, migrations, SQL tagging, and connection config.
 - Inspect Terraform or other infrastructure-as-code definitions for
   PlanetScale roles, backups, backup policies, Postgres parameters, and
@@ -32,7 +34,8 @@ Not allowed without explicit approval:
 
 - Any create, update, delete, enable, disable, reset, deploy, restore, promote, enforce, or apply operation.
 - Any SQL mutation.
-- Any command that emits new credentials unless the operator explicitly asked for credential work.
+- Any service-token creation or duplication, or other command that emits new
+  credentials, unless the operator explicitly asked for credential work.
 
 ## Interfaces and documentation grounding
 
@@ -169,6 +172,16 @@ Record:
 - Destination category: Slack, PagerDuty, internal automation, CI, agent queue, unknown.
 - Whether webhook signature verification is documented or implemented.
 - Whether webhook handling is idempotent and asynchronous.
+
+### Service token posture
+
+Record:
+
+- Whether service tokens have expiration dates.
+- Whether any existing token has no expiration; do not treat it as broken, but
+  note that creating, duplicating, or editing tokens now requires a TTL.
+- Whether service tokens are least-privilege and use IP restrictions where
+  appropriate.
 
 ### Postgres Traffic Control
 
