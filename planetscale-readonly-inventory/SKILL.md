@@ -15,6 +15,7 @@ Allowed by default:
 
 - List organizations, databases, branches, keyspaces, regions, and sizes.
 - Read branch metadata.
+- Read dedicated read replica metadata and change requests.
 - Read webhook configuration.
 - Read schema recommendations.
 - Read Query Insights, anomalies, and query patterns through MCP or API.
@@ -90,6 +91,9 @@ Verified interface notes (recheck against the docs when a command fails):
   record backup posture from `pscale backup list` and the database-level
   backup policy, and mark PITR "not assessed in this run" rather than
   probing paths.
+- Dedicated read replicas have read-only API references for list/get and
+  change-request inventory. Detach/create/update/delete endpoints are
+  mutations and belong behind the approval gates.
 - List endpoints paginate; follow the pagination parameters until
   exhausted before reporting counts (except the schema-recommendations
   case above).
@@ -127,7 +131,11 @@ For Vitess, record:
 For Postgres, record:
 
 - Branch list.
+- Dedicated read replicas, their parent branches, regions, readiness,
+  replication lag if exposed, pending changes, and attached PgBouncers.
 - Whether branches were created from backup or empty.
+- Whether any branch was recently detached from a dedicated read replica and
+  whether the first backup after detach has completed.
 - Whether schema changes are managed manually, through migrations, or through an ORM.
 - Whether a separate branch is used for migration testing.
 - Whether the team expects Vitess-style deploy requests; if yes, flag that Postgres branches do not use deploy requests in the same way.
@@ -145,7 +153,21 @@ Record:
 - Query patterns with high latency, high rows read, high error rate, or high execution count.
 - Postgres CPU-heavy query patterns and Vitess vindex-usage data when exposed
   by the Insights interface in use.
+- For Postgres and Neki memory reviews, distinguish the dashboard CPU/memory
+  graph's Memory % from the detailed Memory panel: the percentage excludes
+  reclaimable cache, while the panel includes cache breakdowns.
 - Whether application deploy identifiers are visible in comments or tags.
+
+### Neki query planning
+
+For Neki only, record:
+
+- Whether problematic multi-join queries have been compared with the `fast`
+  and `deep` planners using `EXPLAIN`.
+- Whether `__neki.planner` is set in connection strings, session settings,
+  database defaults, or role defaults.
+- Whether shard statistics and relevant indexes are current enough for the
+  selected planner to make useful cost decisions.
 
 ### Recommendations
 

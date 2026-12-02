@@ -81,6 +81,7 @@ Not allowed by default (the review-gate actions and non-reviewable mutations):
 - Change roles.
 - Change IP restrictions or private connectivity.
 - Restore or promote branches.
+- Detach dedicated read replicas or otherwise change replica topology.
 
 ## Agent loops
 
@@ -200,6 +201,10 @@ For read queries:
   usage (via MCP where available, or `sort=cpuTime` on the Insights API).
   CPU time metrics are Postgres-only; do not ask for the same CPU-sorted
   view on Vitess.
+- For Neki multi-join tuning, compare `fast` and `deep` planner output with
+  `EXPLAIN` before proposing a change. Session-level `SET __neki.planner`
+  for investigation is read-path tuning; database or role defaults require
+  the same approval as other behavior-changing database settings.
 
 For write queries:
 

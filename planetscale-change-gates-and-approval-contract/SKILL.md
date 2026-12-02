@@ -59,6 +59,8 @@ Always requires explicit approval:
 - Create restore branch.
 - Create backup beyond automatic backups.
 - Change branch size or replica topology.
+- Detach a non-production Postgres dedicated read replica.
+- Change a Neki planner default at the database or role level.
 - Edit repository files or dependencies.
 
 ### Class D: production data/availability impacting
@@ -70,6 +72,7 @@ Requires explicit approval, named target confirmation, rollback plan, and ideall
 - Applying schema recommendation to production.
 - Queueing or applying Vitess deploy request to production.
 - Promoting or restoring branches.
+- Detaching a Postgres dedicated read replica from a production parent branch.
 - Deleting branches, databases, roles, webhooks, backups, or traffic rules.
 - Enforcing Traffic Control on production.
 - Changing production network access.
