@@ -20,6 +20,8 @@ Webhooks may trigger automation, but automation must produce recommendations, is
 - `branch.anomaly`: new Insights anomaly.
 - `branch.out_of_memory`: Postgres out-of-memory event.
 - `branch.primary_promoted`: primary failover/promotion.
+- `branch.primary_switchover_imminent`: planned Postgres switchover or
+  restart is about to start.
 - `branch.ready`: branch created and ready.
 - `branch.sleeping`: branch sleeping.
 - `branch.start_maintenance`: maintenance starting.
@@ -49,6 +51,7 @@ Send these to incident or operations channels:
 - `branch.anomaly`
 - `branch.out_of_memory`
 - `branch.primary_promoted`
+- `branch.primary_switchover_imminent`
 - `branch.start_maintenance`
 - `cluster.storage`
 - `keyspace.storage`
@@ -150,6 +153,14 @@ For Postgres:
 - Alert strongly when errored or reverted.
 - Notify pending cutover and require owner acknowledgement for gated deployments.
 - Record schema applied and correlate with application deploy.
+
+### Planned Postgres switchover/restart notice flow
+
+1. Receive `branch.primary_switchover_imminent`.
+2. Verify signature.
+3. Treat delivery as best-effort early signal, not a hard deadline.
+4. Notify operations and ask applications to drain connections or finish
+   in-flight work where the customer's runbook supports it.
 
 ## Anti-patterns to block
 

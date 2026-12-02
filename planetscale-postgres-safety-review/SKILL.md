@@ -17,6 +17,8 @@ Check:
 
 - Whether a development or test branch exists.
 - Whether branches are empty or restored from backup.
+- Whether dedicated read replicas exist, their regions, and whether any
+  migration or workload-split plan depends on detaching one.
 - Whether migrations are tested against a branch before production.
 - Whether application migrations are reversible or have a documented rollback strategy.
 - Whether production DDL is manually reviewed.
@@ -27,8 +29,14 @@ Recommend:
 - Run migration validation and application tests against that branch.
 - Treat production migration application as an explicit human-approved deployment step.
 - Use PITR/backup restore branches for incident recovery, not as an automatic rollback mechanism.
+- Treat detaching a dedicated read replica as an irreversible topology
+  change: it becomes an independent writable branch, stops replicating from
+  its parent, and needs its first backup to finish before restore/PITR and
+  new replica operations are available on that branch.
 
 Do not create branches, run migrations, or restore backups without approval.
+Do not detach dedicated read replicas without explicit approval; for
+production moves, confirm replication lag and the write-cutover plan first.
 
 ## Roles and least privilege
 
@@ -95,6 +103,9 @@ Recommend:
 - Use tags for attribution and raw collection for invocation-level
   drill-down; they are complementary instruments.
 - Use deploy SHA and route/job tags to correlate regressions with application deploys.
+- Interpret the dashboard CPU/memory graph's Memory % as excluding
+  reclaimable cache such as page cache. Use the detailed Memory panel, OOM
+  events, and Prometheus memory metrics when cache-inclusive pressure matters.
 
 ## Query tags
 
@@ -223,6 +234,7 @@ Evaluate and recommend webhooks for:
 - `branch.anomaly`
 - `branch.out_of_memory`
 - `branch.primary_promoted`
+- `branch.primary_switchover_imminent`
 - `branch.ready`
 - `branch.start_maintenance`
 - `cluster.storage`
@@ -232,7 +244,8 @@ Evaluate and recommend webhooks for:
 
 Recommended automation behavior:
 
-- Alerts: anomaly, out-of-memory, primary promotion, storage, maintenance.
+- Alerts: anomaly, out-of-memory, primary promotion, planned switchover or
+  restart notice, storage, maintenance.
 - Agent intake: anomaly, schema recommendation.
 - Human approval: any generated Traffic Control, schema, role, or network change.
 

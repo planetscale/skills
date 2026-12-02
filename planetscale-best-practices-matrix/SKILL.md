@@ -36,9 +36,17 @@ Recommend for operational events:
 - Storage pressure.
 - Branch readiness/sleeping.
 - Primary promotion.
+- Planned Postgres primary switchover or restart notice.
 - Maintenance.
 - Schema recommendations where available.
 - Deploy request lifecycle for Vitess.
+
+### Metrics interpretation
+
+For Postgres and Neki memory reviews, remember that the dashboard
+CPU/memory graph's Memory % excludes reclaimable cache such as page cache.
+Use the detailed Memory panel and Prometheus memory metrics when the
+question is cache-inclusive memory pressure or OOM diagnosis.
 
 ### MCP and agents
 
@@ -132,6 +140,16 @@ Recommend verifying retention and restore drill coverage.
 If Terraform is the customer's source of truth, recommend managing backup
 policies there so backup posture changes are reviewed as infrastructure code.
 
+### Dedicated read replicas
+
+Recommend dedicated read replicas for regional reads or isolated read
+workloads when asynchronous lag is acceptable. Treat detach as an
+irreversible topology operation: the replica becomes a writable branch,
+stops replicating from its parent, and should not be recommended for a
+production move without replication-lag evidence, a write cutover plan, and
+confirmation that the new branch's first backup will complete before it is
+relied on for restore/PITR or new replicas.
+
 ### PgBouncer and connection pooling
 
 Recommend where connection churn or serverless/edge behavior creates pressure, subject to transaction-pooling limitations.
@@ -153,6 +171,18 @@ that source of truth aligned with approved dashboard/API changes.
 Recommend inspecting `pscale branch connections top` during active connection
 pressure incidents to identify sessions, blockers, and idle-in-transaction
 roots without relying on normal database connection capacity.
+
+## Neki-specific recommendations
+
+### Query planner
+
+For multi-join Neki queries where the current plan is the finding, compare
+the default `fast` planner with `deep` using `EXPLAIN` before recommending a
+default change. `deep` compares complete join orders and falls back to
+`fast` when it cannot plan a statement, but it still depends on current shard
+statistics and relevant indexes. Changing `__neki.planner` at the database
+or role level is a behavior change and should be reviewed like other
+database settings.
 
 ## Output
 
