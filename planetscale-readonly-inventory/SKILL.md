@@ -111,6 +111,8 @@ Record:
 - Region and cloud provider.
 - Production/development branch status.
 - Branch protection and safe workflow state.
+- Whether the organization or database requires two administrators to approve
+  database deletion, when exposed by the org/database metadata.
 - Size and cluster shape.
 
 ### Branches and schema workflow
@@ -164,6 +166,9 @@ Record:
 
 - Configured webhooks.
 - Subscribed events.
+- Whether `insights_agent_run.completed`, `insights_agent_run.skipped`,
+  `insights_agent_run.failed`, and `insights_agent_run.canceled` are routed
+  when Insights Agent runs drive follow-up automation.
 - Enabled state.
 - Last delivery success or failure.
 - Destination category: Slack, PagerDuty, internal automation, CI, agent queue, unknown.

@@ -28,6 +28,14 @@ Webhooks may trigger automation, but automation must produce recommendations, is
 - `branch.schema_recommendation`: schema recommendation event when available.
 - `webhook.test`: test event.
 
+### Insights Agent runs
+
+- `insights_agent_run.completed`: run finished with results.
+- `insights_agent_run.skipped`: scheduled run had no open work or no recent
+  relevant Insights data.
+- `insights_agent_run.failed`: run failed.
+- `insights_agent_run.canceled`: run was canceled.
+
 ### Vitess deploy lifecycle
 
 - `deploy_request.opened`
@@ -54,6 +62,7 @@ Send these to incident or operations channels:
 - `keyspace.storage`
 - `deploy_request.errored`
 - `deploy_request.reverted`
+- `insights_agent_run.failed`
 
 ### Engineering notification
 
@@ -66,6 +75,9 @@ Send these to Slack, Linear/Jira, or deployment channels:
 - `deploy_request.schema_applied`
 - `deploy_request.closed`
 - `branch.schema_recommendation`
+- `insights_agent_run.completed`
+- `insights_agent_run.skipped`
+- `insights_agent_run.canceled`
 
 ### Agent intake queue
 
@@ -76,6 +88,7 @@ Send these to an agent-safe workflow:
 - `deploy_request.errored`
 - `cluster.storage`
 - `keyspace.storage`
+- `insights_agent_run.completed`
 
 Agent output may include, without approval:
 
@@ -117,6 +130,17 @@ Recommend only receivers that meet these requirements:
 6. Classify as schema, code, Traffic Control, or unknown.
 7. Generate report and optional PR.
 8. Ask human to approve database-affecting work.
+
+### Insights Agent run completion flow
+
+1. Receive `insights_agent_run.completed`.
+2. Verify signature.
+3. Queue job.
+4. Fetch or read the run details from the event payload.
+5. Convert recommendations into issues, PRs, or reviewable change plans.
+6. Route `insights_agent_run.skipped` as a no-op record, not an incident.
+7. Route `insights_agent_run.failed` to the workflow owner with the failure
+   context.
 
 ### Schema recommendation to branch/deploy flow
 
@@ -166,6 +190,8 @@ Do not recommend:
 - Webhook posts secrets or raw SQL with literals into public Slack channels.
 - Webhook receiver ignores signature verification.
 - Webhook receiver does long-running work before returning 2xx.
+- Webhook treats `insights_agent_run.skipped` as a failure or triggers a
+  recursive Insights Agent run loop.
 
 ## Output
 

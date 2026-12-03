@@ -49,6 +49,7 @@ Do not edit `AGENTS.md` without approval.
 Allowed by default:
 
 - Read Insights.
+- Read Insights Agent run results.
 - Read schema recommendations.
 - Read schema metadata.
 - Read existing webhooks and Traffic Control configuration.
@@ -140,6 +141,10 @@ for the same fingerprint/recommendation ID).
 - **Anomaly triage** (webhook-triggered, not polled): on `branch.anomaly`,
   gather affected patterns, classify probable cause, post triage note to
   the incident channel. Output: triage note.
+- **Insights Agent follow-up** (webhook-triggered, not polled): on
+  `insights_agent_run.completed`, route run details into issues, PRs, or
+  reviewable change plans. Treat `insights_agent_run.skipped` as a no-op
+  record and `insights_agent_run.failed` as an owner alert.
 - **Posture drift check** (daily): diff current safe-migrations flags,
   webhook config, role list, and backup schedule against the last
   assessment report; report any drift. Output: report.
@@ -171,6 +176,8 @@ for the same fingerprint/recommendation ID).
 
 - Polling MCP on a cron for events webhooks already deliver — use the
   webhook as the trigger; use cron for baselines, sweeps, and audits.
+- Chaining `insights_agent_run.completed` into another Insights Agent run
+  without a bounded reason, which can create recursive automation.
 - A Tier 2 loop whose allowlist is an intent ("keep things healthy")
   rather than bounded operations.
 - Loops that mutate without a delivery channel for status.

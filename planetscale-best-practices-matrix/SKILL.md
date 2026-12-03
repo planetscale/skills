@@ -38,7 +38,19 @@ Recommend for operational events:
 - Primary promotion.
 - Maintenance.
 - Schema recommendations where available.
+- Insights Agent run completion, skipped, failed, and canceled events.
 - Deploy request lifecycle for Vitess.
+
+### Database deletion safety
+
+Recommend for every production database:
+
+- Require two administrators to approve database deletion when the
+  organization has at least two administrators.
+- Prefer the organization-level default so newly created databases inherit
+  the deletion approval requirement.
+- Treat changing this setting as behavior-changing; deleting a production
+  database remains a never-autonomous operation.
 
 ### MCP and agents
 

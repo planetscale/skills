@@ -30,6 +30,14 @@ Recommend:
 
 Do not create branches, run migrations, or restore backups without approval.
 
+## Database deletion safety
+
+Check whether the database or organization requires two administrators to
+approve database deletion. If the organization has at least two
+administrators, recommend enabling the requirement at the organization level
+so new databases inherit it. Changing the setting requires approval; deleting
+a production database remains a never-autonomous operation.
+
 ## Roles and least privilege
 
 Check whether the application connects with the default role. Flag this as a safety gap.
@@ -229,11 +237,18 @@ Evaluate and recommend webhooks for:
 - `database.access_request`
 - `branch.schema_recommendation` if available
 - `webhook.test` for setup validation
+- `insights_agent_run.completed`
+- `insights_agent_run.skipped`
+- `insights_agent_run.failed`
+- `insights_agent_run.canceled`
 
 Recommended automation behavior:
 
 - Alerts: anomaly, out-of-memory, primary promotion, storage, maintenance.
+- Owner alerts: Insights Agent run failures.
 - Agent intake: anomaly, schema recommendation.
+- Follow-up queue: completed Insights Agent runs that produce reviewable
+  issues, PRs, or change plans.
 - Human approval: any generated Traffic Control, schema, role, or network change.
 
 ## Output
