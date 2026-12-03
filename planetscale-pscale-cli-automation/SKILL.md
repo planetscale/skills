@@ -50,6 +50,12 @@ browser; use `pscale auth login --format json`.
   sql … --force`). There is no global `--force` or `PSCALE_FORCE`.
 - **`--format json` alone never skips confirmations** — add `--force` on the
   destructive subcommand after explicit user approval.
+- `pscale database update <database> --multiple-admins-required-for-deletion`
+  and `pscale org update --org <org>
+  --multiple-admins-required-for-database-deletion` change deletion approval
+  policy and require approval under the change-gates skill.
+- Do not run `pscale database delete` from automation for production
+  databases, even when a two-admin deletion requirement is enabled.
 
 ## Typical workflow
 

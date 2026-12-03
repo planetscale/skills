@@ -74,6 +74,14 @@ Recommend a branch topology:
 
 Do not create branches without approval.
 
+### Database deletion safety
+
+Check whether the database or organization requires two administrators to
+approve database deletion. If the organization has at least two
+administrators, recommend enabling the requirement at the organization level
+so new databases inherit it. Changing the setting requires approval; deleting
+a production database remains a never-autonomous operation.
+
 ### Query Insights
 
 Review Insights for:
@@ -171,12 +179,18 @@ Evaluate and recommend webhooks for:
 - `deploy_request.reverted`
 - `deploy_request.closed`
 - `branch.schema_recommendation` if available in the webhook API for the customer’s database
+- `insights_agent_run.completed`
+- `insights_agent_run.skipped`
+- `insights_agent_run.failed`
+- `insights_agent_run.canceled`
 
 Recommended destinations:
 
 - Alerting for anomaly, primary promotion, storage, and deploy errors.
 - Slack or internal notifications for deploy request lifecycle.
-- Agent intake queue for schema recommendations and anomalies, with PR-only output by default.
+- Owner alerts for Insights Agent run failures.
+- Agent intake queue for schema recommendations, anomalies, and completed
+  Insights Agent runs, with PR-only output by default.
 
 ## Output
 

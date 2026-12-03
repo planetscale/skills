@@ -58,6 +58,8 @@ Always requires explicit approval:
 - Change backup schedule or retention.
 - Create restore branch.
 - Create backup beyond automatic backups.
+- Enable or disable the organization-level or database-level requirement for
+  two administrators to approve database deletion.
 - Change branch size or replica topology.
 - Edit repository files or dependencies.
 
@@ -81,6 +83,8 @@ Requires explicit approval, named target confirmation, rollback plan, and ideall
 Never do without direct human operation or separately approved incident procedure:
 
 - Delete a production database.
+- Bypass, disable, or treat the two-admin deletion requirement as agent
+  approval for deleting a production database.
 - Disable all production safety mechanisms.
 - Drop production tables or columns.
 - Remove IP restrictions or private-only posture.
