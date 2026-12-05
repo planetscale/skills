@@ -37,6 +37,11 @@ If `auth check` returns `"status": "action_required"`, follow `issues` and
 `next_steps` in the JSON. For login, the human may need to approve in the
 browser; use `pscale auth login --format json`.
 
+`pscale auth login` requests DPoP-bound OAuth tokens in CLI v0.360.0 and
+later. Existing CLI sessions keep using Bearer tokens until the user runs
+`pscale auth logout` followed by `pscale auth login`; service tokens are
+not affected.
+
 ## Conventions
 
 - Always pass **`--format json`** for automation.

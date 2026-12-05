@@ -38,6 +38,9 @@ For the selected database and branch, inspect:
 Query Insights is public API: read-only GET endpoints under
 `organizations/{org}/databases/{db}/branches/{branch}`, authorized by a
 service token or OAuth token with `read_databases`/`read_database`.
+Service tokens are unchanged by DPoP. Custom OAuth API clients that opt in to
+DPoP-bound tokens must send a DPoP proof on the token request and a fresh proof
+on each API request.
 
 - `/insights` — aggregated statistics per query pattern over the requested
   window. Set the window with `from`/`to` (ISO 8601) or `period` (for
