@@ -13,7 +13,16 @@ Run the complete PlanetScale safe best-practices skill pack end to end. Load and
 
 Default to read-only.
 
-You may inspect configuration, branches, query telemetry, recommendations, webhooks, roles, backups, traffic budgets, and repository code. You must not mutate PlanetScale, the database, the repository, the network posture, credentials, schema, production traffic controls, or automation endpoints without explicit approval of a named change set.
+You may inspect configuration, branches, query telemetry, branch metrics,
+recommendations, webhooks, database roles, organization custom roles and member
+assignments, backups and backup policies, PgBouncers, IP restrictions,
+maintenance windows, storage configuration, live connections, sleep state,
+traffic budgets, and repository code. You must not mutate PlanetScale, the
+database, the repository, the network posture, credentials, service tokens,
+schema, production traffic controls, backup protection, billing settings,
+organization teams or roles, maintenance scheduling, storage configuration,
+sleep/wake state, or automation endpoints without explicit approval of a named
+change set.
 
 Class C/D/E mutations require approval per `../planetscale-change-gates-and-approval-contract/SKILL.md`. When in doubt, stop and add to the proposed change set instead of executing.
 
@@ -32,13 +41,23 @@ Ground all CLI and API usage in the official documentation rather than guessing:
    - Organization slug
    - Database name
    - Branch name
-   - Engine: PlanetScale Vitess or PlanetScale Postgres
+   - Engine: PlanetScale Vitess, PlanetScale Postgres, or PlanetScale Neki
+   - Cloud provider and region
    - Production branch or branches
+   - MCP server type and authentication model, if agents use MCP
+   - Organization MCP query access setting, if OAuth MCP is used
+   - Maintenance windows and pending restart-requiring maintenance
+   - Storage configuration and source of truth
    - Connected application repository path, if available
    - Application language, framework, ORM, query builder, connection pooling
    - Operator tolerance: report-only, PR-generation, branch-only migrations, or supervised production apply
 
 If inputs are missing, continue with discovery. Do not block on completeness.
+
+Provider availability is engine-specific. Azure regions currently support
+PlanetScale Postgres and Neki, not Vitess. If a requested topology involves
+moving an existing database to Azure, record it as a support-assisted
+provider migration requiring approval rather than an agent-executable step.
 
 ## Progress checklist
 
@@ -48,9 +67,10 @@ Copy and track:
 Master assessment progress:
 - [ ] Phase 0: Safety contract loaded
 - [ ] Phase 1: Read-only inventory
-- [ ] Phase 2: Engine safety review (Vitess OR Postgres)
+- [ ] Phase 2: Engine safety review (Vitess, Postgres, or Neki)
 - [ ] Phase 3: Query Insights and tags
-- [ ] Phase 4: Traffic Control (Postgres only — skip for Vitess)
+- [ ] Phase 4: Traffic Control (Postgres only; mark N/A for Vitess/Neki
+  unless current docs confirm support)
 - [ ] Phase 5: Webhook automation
 - [ ] Phase 6: Schema recommendations agent loop
 - [ ] Phase 7: Codebase SQLCommenter instrumentation
@@ -64,7 +84,8 @@ Master assessment progress:
 
 1. PlanetScale MCP insights-only server — autonomous analysis without query execution
 2. Full PlanetScale MCP with read-only scope — schema or limited read queries
-3. `pscale` CLI and `pscale api` — structured inventory and exact API state
+3. `pscale` CLI and `pscale api` — structured inventory, read-only
+   `pscale insights`/`pscale inspect` diagnostics, and exact API state
 4. Repository inspection — codebase analysis and instrumentation recommendations
 5. Direct SQL — read-only introspection only when operator grants database read access
 
@@ -92,18 +113,20 @@ Deliverables to carry forward:
 - Inventory table with evidence (source, path/command, timestamp, confidence)
 - Missing evidence table
 - Risk flags
-- Confirmed engine (Vitess or Postgres)
+- Confirmed engine (Vitess, Postgres, or Neki)
+- Confirmed cloud provider and region
 - Branch topology and production branch
 
 If engine is still unknown after inventory, determine it before Phase 2.
 
 ### Phase 2 — Engine safety review
 
-Run exactly one:
+Run the matching path:
 
-| Engine | Skill file |
-|--------|------------|
+| Engine | Review path |
+|--------|-------------|
 | Vitess | `../planetscale-vitess-safety-review/SKILL.md` |
+| Neki | `../planetscale-neki-safety-review/SKILL.md`, plus `../planetscale-postgres-safety-review/SKILL.md` for Postgres-layer controls, and the Neki router, parameter, topology, read-only replica, and sizing checks from `../planetscale-readonly-inventory/SKILL.md` and `../planetscale-best-practices-matrix/SKILL.md` |
 | Postgres | `../planetscale-postgres-safety-review/SKILL.md` |
 
 Deliverables: engine-specific safety gaps, workflow gaps, and proposed changes requiring approval.
@@ -112,11 +135,13 @@ Deliverables: engine-specific safety gaps, workflow gaps, and proposed changes r
 
 Read and execute: `../planetscale-query-insights-and-tags/SKILL.md`
 
-Deliverables: query risk table, tag coverage table, bad/high-cardinality tags, recommended tag schema, candidate Traffic Control slices, candidate schema and code changes.
+Deliverables: branch metrics baseline, query risk table, tag coverage table, bad/high-cardinality tags, recommended tag schema, candidate Traffic Control slices, candidate schema and code changes.
 
 ### Phase 4 — Traffic Control (Postgres only)
 
-**Skip this phase for Vitess.** Mark checklist item complete with note "N/A — Vitess".
+**Skip this phase for Vitess and Neki unless current PlanetScale docs confirm
+Database Traffic Control support for the selected engine.** Mark checklist item
+complete with note "N/A — Vitess" or "N/A — Neki" when skipped.
 
 For Postgres, read and execute: `../planetscale-traffic-control-recommendations/SKILL.md`
 
@@ -149,6 +174,10 @@ Deliverables: detected stack, current tagging state, recommended package/path, p
 Read and execute: `../planetscale-mcp-agent-operating-model/SKILL.md`
 
 Deliverables: recommended MCP server choice, AGENTS.md additions, allowed/disallowed autonomous work, proposed agent loops.
+Include the MCP authentication model and organization MCP query access posture
+when known. If OAuth clients are capped at no-query or read-only access, carry
+that into the allowed/disallowed work; if service tokens are used, evaluate the
+token permissions directly.
 
 ### Phase 9 — Best-practices matrix coverage check
 
@@ -176,8 +205,11 @@ Synthesize **all** phase deliverables into one report. Do not dump raw phase out
 |--------|--------|
 | `OBS-*` | Insights and query tags |
 | `VIT-*` | Vitess safety and deploy workflow |
+| `NKI-*` | Neki topology, shard keys, configuration profiles, routers, admins, read-only replicas, Metal/storage sizing, managed DDL, preview limitations, and recovery workflow |
 | `PG-*` | Postgres roles, pg_strict, Traffic Control, PITR, network |
+| `PARAM-*` | Postgres/Neki configurable parameters and restart impact |
 | `WEB-*` | Webhooks and automation |
+| `OAUTH-*` | Installed OAuth application access and MCP client posture |
 | `APP-*` | Repository instrumentation |
 | `AGENT-*` | MCP and agent workflows |
 

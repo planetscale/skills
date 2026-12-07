@@ -1,13 +1,17 @@
 ---
 name: planetscale-change-gates-and-approval-contract
-description: Enforce explicit approval gates for any PlanetScale, database, repository, credential, network, or automation mutation.
+description: Approval classes for PlanetScale database, branch, role, webhook, Traffic Control, backup, network, and credential changes, and for repository changes applying PlanetScale recommendations. Not a general repository, CI, or coding-change approval policy.
 ---
 
 # Change gates and approval contract
 
 ## Purpose
 
-Prevent accidental or autonomous changes that can affect availability, safety, security, data, or developer workflows.
+Prevent accidental or autonomous PlanetScale changes that can affect availability, safety, security, data, or developer workflows.
+
+## Scope
+
+These classes, approval requirements, and checklists govern PlanetScale changes only: databases, branches, roles, webhooks, Traffic Control, backups, network access, credentials, and repository edits that apply PlanetScale recommendations. Other work in the same task, such as CI, application code, or documentation, follows the repository's own rules and the operator's instructions, not this skill.
 
 ## Operation classes
 
@@ -15,10 +19,42 @@ Prevent accidental or autonomous changes that can affect availability, safety, s
 
 Allowed without approval:
 
-- List databases, branches, keyspaces, webhooks, backups, roles, traffic budgets, schema recommendations, deploy requests, and Insights data.
+- List organizations, organization members and invitations, databases,
+  branches, keyspaces, keyspace settings, Vitess keyspace parameters,
+  external keyspaces, configuration profiles, cloud providers, regions,
+  webhooks, backups, live connections, database roles, traffic budgets,
+  schema recommendations, deploy requests, switchovers, maintenance
+  schedules, Vitess migration throttler state, Vitess MoveTables workflow
+  status, installed OAuth applications, branch metrics, and Insights data.
+- Run read-only `pscale insights` diagnostics and read-only `pscale inspect`
+  health checks.
+- List or show backup policies, PgBouncers, and database-level IP restrictions.
+- Inspect deploy request queue, operations, deployment details, and deletion-protection state.
+- Inspect generated query-pattern reports, Insights error fingerprints and
+  anomalies, default Postgres roles, Vitess password metadata, Postgres
+  extension availability, aggressive-cutover state, and organization members.
+- Inspect live connection/session metadata in the dashboard or CLI, such as
+  `pscale branch connections show/top`.
+- Query the public read-only PlanetScale pricing catalog for SKU, region, and rate evidence.
+- List database regions, Vitess read-only regions, organization teams, and
+  billing invoices only when those org-level surfaces are explicitly in scope.
+  Do not include token values, invoice details, or payment metadata in reports
+  unless the task requires that content.
+- List organization security posture, OIDC trust providers and existing OIDC
+  trusts, service tokens, non-secret service token metadata, and audit-log
+  metadata without exposing token secrets.
+- Read organization SSO status and SSO email domains.
+- Read organization-level MCP query access settings and installed OAuth/MCP app metadata.
+- Read organization member role assignments and custom role definitions.
+- List Vitess workflow, tablet, and vtctl state where the verified command is
+  observational only.
+- List and show Insights Agent runs and schedules.
 - Inspect repository code.
 - Read schema metadata.
 - Read non-sensitive database metadata.
+- Read parameter listings, including `requires_update` status.
+- Fetch Insights tag summaries and query samples, while treating full sample
+  SQL and tag values as potentially sensitive report material.
 - Produce reports and proposed change sets.
 
 ### Class B: state-creating proposals
@@ -26,40 +62,151 @@ Allowed without approval:
 Allowed by default; requires approval only when the operator has demanded strict no-mutation mode:
 
 - Creating a query-pattern report through an API POST, even if the result is read-only telemetry.
+- Starting or canceling a bounded one-shot Insights Agent run for selected slow query fingerprints or schema recommendations.
+- Submitting feedback on a completed Insights Agent run, provided the note does
+  not include secrets, personal data, customer data, or proprietary code.
 - Triggering a webhook test event.
 - Creating temporary local branches or files.
 - Opening PRs or issues in external tools.
 - Creating database development branches.
 - Applying DDL or migrations to non-production development branches.
 - Opening deploy requests targeting a branch protected by a review workflow.
+- Running `vdiff` as an import verification step when the target, source, and
+  expected load are understood and no traffic or schema state changes.
 
-The last three are proposals inside an existing review system: nothing
-reaches production until a human merges or deploys. The gate belongs on
-the merge/deploy action (Class C/D), not on proposal creation. An agent
-that stops to ask permission to open a PR is misclassifying.
+Creating database development branches, applying non-production DDL, and opening
+deploy requests are proposals inside an existing review system: nothing reaches
+production until a human merges or deploys. The gate belongs on the merge/deploy
+action (Class C/D), not on proposal creation. An agent that stops to ask
+permission to open a PR is misclassifying. For Vitess deploy requests, any
+schema update after approval automatically dismisses existing approvals and
+removes the deploy request from the deploy queue; treat that as a required
+re-review, not as a still-approved change.
+
+Before creating development branches, check current usage against the
+database's development branch limit. Hitting the limit is not permission
+to raise it automatically; produce a smaller proposal batch or recommend
+cleanup.
 
 ### Class C: behavior-changing
 
 Always requires explicit approval:
 
-- Enable safe migrations.
-- Disable safe migrations.
+- Enable or disable safe migrations, including through the dashboard, API,
+  CLI, or Terraform.
 - Change deploy request approval settings.
+- Change deploy request cutover behavior, including opting a deploy request
+  into aggressive cutover or enabling, disabling, or changing the
+  database-level Vitess aggressive-cutover default for future deploy requests.
+- Unblock a deploy request queue or update deploy request flags such as
+  auto-apply or auto-delete-branch.
+- Change the database-level Vitess migration throttler default.
+- Adjust deploy request throttler settings on non-production targets.
 - Create/update/delete Traffic Control budget or rule.
 - Move Traffic Control budget to enforce mode.
-- Create/update/delete webhook.
+- Create/update/delete webhook, including changing its destination,
+  subscribed events, secret, or Authorization header.
+- Submit MCP feedback or questions to PlanetScale when the payload includes
+  organization, database, user, tool, customer, or assessment context.
+- Change organization MCP query access.
 - Enable raw query collection.
-- Enable/disable extensions or settings that require restart.
-- Create/update/delete role.
-- Reset passwords.
+- Enable, disable, or change recurring Insights Agent schedules.
+- Dismiss a schema recommendation.
+- Enable/disable extensions, update Neki configuration profiles, or change
+  database settings and parameters, including settings that require restart.
+- Change Postgres or Neki parameters that require restart, including
+  `huge_pages`.
+- Change or reset branch, keyspace, VTGate, VTTablet, MySQL, Postgres,
+  PgBouncer, or extension parameters, including Vitess keyspace VTTablet or
+  MySQL settings, Postgres branch parameters, and Neki configuration profile,
+  admin, sidecar, or router parameters.
+- Run branch or Neki configuration-profile maintenance required before changing
+  a locked parameter.
+- Change a Neki planner default at the database or role level.
 - Change pg_strict settings.
-- Change connection pooling behavior.
-- Change IP restrictions, PrivateLink, PSC, or public access.
-- Change backup schedule or retention.
-- Create restore branch.
+- Change Vitess keyspace settings such as rollout concurrency.
+- Enable or disable the Vitess keyspace tablet throttler, or change its
+  replication-lag threshold.
+- Create/update/delete database role or organization custom role.
+- Assign/remove predefined or custom organization roles for members.
+- Invite organization members, update organization member roles, or change
+  teams or team membership.
+- Change organization IdP-managed role settings.
+- Enable or configure organization SSO, directory sync, or SSO domain
+  verification.
+- Change organization authentication settings, including requiring MFA.
+- Access or initiate organization billing/payment-method workflows, including
+  showing card-on-file metadata or opening a payment-method update checkout
+  through MCP or CLI.
+- Update organization billing settings, role settings, or payment methods.
+- Reset passwords, rotate credentials, or update password metadata/IP
+  allowlists.
+- Create, duplicate, update, or delete service tokens, including renaming
+  them, cloning permissions, or changing token permissions, expiration, or
+  CIDR/IP restrictions.
+- Create/update/delete OIDC providers or OIDC trusts (trust policies) for
+  CI/API authentication, or change their conditions, token TTL, or access
+  grants.
+- Revoke personal sessions, member tokens, CLI logins, existing OAuth/MCP
+  client authorizations, or an installed OAuth/MCP application's access to an
+  organization.
+- Export authentication-attempt or audit reports containing client IPs,
+  credential identifiers, usernames, or failure details.
+- Create, resize, cancel resize, delete, or retarget dedicated PgBouncers, or
+  change connection pooling behavior.
+- Cancel running or live queries, kill transactions, or terminate live
+  connections on non-production branches.
+- Create, drop, or change failover support for Postgres logical replication
+  slots.
+- Change maintenance windows or reschedule restart-requiring maintenance.
+- Change Postgres storage limits, autoscaling, IOPS, or throughput.
+- Change Vitess keyspace disk scaling strategy, storage limit, requested
+  storage size, or storage shrink settings.
+- Change IP restrictions, PrivateLink, PSC, VPC peering, or public access.
+- Change backup schedule, retention, or scheduled backup policy.
+- Change a backup's protected status.
+- Create restore branch, including a Postgres branch created with
+  `--restore-point`.
 - Create backup beyond automatic backups.
-- Change branch size or replica topology.
-- Edit repository files or dependencies.
+- Run `pscale database update` or equivalent API/dashboard actions that rename
+  a database, change its default branch, or alter region restrictions.
+- Rename branches.
+- Toggle database or branch deletion protection: enable it, or disable it on
+  non-production targets.
+- Enable or disable the organization-level or database-level requirement for
+  two administrators to approve database deletion.
+- Change a database's development branch limit.
+- Sleep or wake a non-production database.
+- Create a database or change a database's cloud provider or region placement
+  for non-production use.
+- Request or initiate a support-assisted provider move, including moves of
+  existing databases to Azure.
+- Trigger a Postgres branch switchover on a non-production branch, including a
+  single-instance restart path.
+- Change branch, keyspace, shard, or replica size/topology through the
+  dashboard, API, CLI, or Terraform, including Vitess keyspace size,
+  per-shard VTTablet sizing, read-only-region cluster size or shape,
+  primary-cluster replica topology, dedicated read replica topology,
+  configuration-profile size or storage, and Terraform-managed Postgres branch
+  `replicas`.
+- Change VTGate size, count, or autoscaling, or queue or cancel a VTGate
+  resize.
+- Change Neki read-only replica count.
+- Create, update, resize, change storage for, or change parameters for a
+  dedicated read replica.
+- Detach a non-production Postgres dedicated read replica.
+- Create, complete, cancel, clean up, or retry Neki managed DDL workflows.
+- Change Neki router groups, configuration profiles, data topology, reference
+  table bindings, global secondary indexes, shard count, table placement, or
+  resharding workflows.
+- Create, update, resize, or delete external keyspaces on non-production
+  branches.
+- Create, start, stop, complete, cancel, or reverse Vitess MoveTables or
+  Materialize workflows on non-production branches.
+- Start, stop, cancel, or otherwise operate a Vitess workflow or diagnostic
+  job, including Materialize, Lookup Vindex, VDiff, or MoveTables operations
+  outside an approved production deploy path.
+- Edit repository files or dependencies to apply PlanetScale recommendations.
 
 ### Class D: production data/availability impacting
 
@@ -68,12 +215,51 @@ Requires explicit approval, named target confirmation, rollback plan, and ideall
 - Production DDL.
 - Production DML.
 - Applying schema recommendation to production.
-- Queueing or applying Vitess deploy request to production.
-- Promoting or restoring branches.
-- Deleting branches, databases, roles, webhooks, backups, or traffic rules.
+- Queueing or applying Vitess deploy request to production, including with
+  the parallel deploy strategy, because it can increase database load while
+  another deploy runs.
+- Retrying a partially failed Vitess deploy request against production.
+- Force cutover of a delayed production Vitess deploy request.
+- Adjusting throttler settings for an active production deploy request.
+- Enabling a dashboard or database default that makes future production deploy
+  requests more aggressive, such as Prefer instant or aggressive cutover.
+- Running Neki native DDL or completing Neki managed DDL against production.
+- Creating, starting, stopping, switching reads or writes for, reversing
+  traffic for, completing, or canceling a Vitess MoveTables (including a
+  MoveTables import) or Materialize workflow that affects production traffic
+  or production data.
+- Running production-impacting Vitess vtctl operations such as
+  PlannedReparentShard, workflow cutover, routing-control changes, or shard
+  tablet control updates.
+- Creating, updating, resizing, or deleting an external keyspace on a
+  production branch.
+- Promoting or restoring branches, or starting a production switchover,
+  including a Postgres switchover in the no-replica case where the branch is
+  restarted in place.
+- Disabling deletion protection on a production database or branch.
+- Detaching a Postgres dedicated read replica from a production parent branch.
+- Deleting branches, databases, database roles, organization custom roles,
+  organization members, webhooks, backups, keyspaces, dedicated read replicas,
+  generated query-pattern reports, or traffic rules.
 - Enforcing Traffic Control on production.
+- Canceling production queries, killing transactions, or terminating
+  production connections/sessions.
+- Changing production maintenance scheduling for restart-requiring maintenance.
+- Changing production storage capacity or performance settings.
+- Shrinking production Vitess keyspace storage.
+- Production capacity or topology changes that restart or replace serving
+  instances, remove failover capacity, or remove read capacity.
+- Moving a production database between cloud providers or regions, including
+  support-assisted moves to Azure.
+- Sleep or wake a production database.
 - Changing production network access.
+- Changing production database default branch or region restrictions.
+- Disabling organization SSO or directory sync, or deleting a verified SSO
+  domain.
 - Rotating production credentials.
+- Creating or duplicating production service token secrets.
+- Deleting the organization's card on file or otherwise removing the current
+  billing payment method.
 - Emergency backup during high load.
 
 ### Class E: never autonomous
@@ -81,10 +267,17 @@ Requires explicit approval, named target confirmation, rollback plan, and ideall
 Never do without direct human operation or separately approved incident procedure:
 
 - Delete a production database.
+- Bypass, disable, or treat the two-admin deletion requirement as agent
+  approval for deleting a production database.
 - Disable all production safety mechanisms.
 - Drop production tables or columns.
 - Remove IP restrictions or private-only posture.
 - Store or expose secrets in logs, issues, PRs, Slack, or reports.
+- Publish raw authentication-attempt or audit exports outside the approved
+  incident or review channel.
+- Enter payment details or complete Stripe Checkout on behalf of a user.
+- Expose billing invoice details, payment metadata, or service-token details
+  outside an explicitly scoped billing or credential-administration workflow.
 - Auto-merge code generated from database telemetry.
 - Auto-apply DDL generated by an LLM.
 
@@ -93,9 +286,12 @@ Never do without direct human operation or separately approved incident procedur
 A valid approval must include:
 
 - Change ID.
-- Target organization/database/branch.
+- Target organization/database/branch/member, as applicable.
 - Whether production is affected.
 - Permission to execute the exact action.
+- For a Vitess deploy request, approval of the current schema diff. If the
+  schema diff changes after approval, PlanetScale dismisses the approval and
+  the deploy request must be reviewed and queued again.
 
 Invalid approvals:
 

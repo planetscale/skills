@@ -1,13 +1,16 @@
 ---
 name: planetscale-query-insights-and-tags
-description: Use PlanetScale Insights and SQLCommenter-style query tags to attribute database load, identify risky queries, and prepare safe Traffic Control or schema recommendations.
+description: Use PlanetScale Insights, branch metrics, and SQLCommenter-style query tags to attribute database load, identify risky queries, and prepare safe Traffic Control or schema recommendations.
 ---
 
-# Query Insights and tags
+# Query Insights, branch metrics, and tags
 
 ## Purpose
 
-Use PlanetScale Insights to understand query behavior, then recommend SQLCommenter-compatible tags that make future diagnosis and Traffic Control possible. Do not change database settings or repository code without approval.
+Use PlanetScale Insights and branch metrics to understand query behavior and
+database-level resource trends, then recommend SQLCommenter-compatible tags
+that make future diagnosis and Traffic Control possible. Do not change
+database settings or repository code without approval.
 
 ## What to inspect
 
@@ -21,10 +24,29 @@ For the selected database and branch, inspect:
 - Top queries by execution count.
 - For Postgres, top queries by CPU usage (`sort=cpuTime` or
   `sort=percentCpuTime` on the Insights API).
+- Metric trends for the query patterns under review. In the dashboard, use the
+  query detail graph tab to plot the relevant metric over the selected time
+  range — total, CPU, and I/O time, rows read or returned, block cache hit
+  ratio, bytes returned, and other available metrics. Click query-table
+  sparklines to drill into the corresponding pattern with that metric already
+  selected.
 - Queries with errors.
+- Query error patterns and individual failed executions when available
+  through MCP or CLI.
 - Notable queries and active anomalies.
 - Query patterns affected by recent deploys.
 - Query patterns attached to schema recommendations.
+- If CLI access is available, compare MCP/API evidence with read-only
+  `pscale insights queries`, `pscale insights errors`,
+  `pscale insights anomalies`, and `pscale insights recommendations` output.
+- Generated query-pattern reports when they exist; keep those separate from
+  live Insights patterns because reports are report artifacts, not the live
+  pattern list.
+- Weekly report query filters, when the database sends weekly report emails,
+  to confirm internal or maintenance query noise is excluded with the same
+  search syntax used in Query Insights.
+- For Neki databases, shard-call counts, scatter query evidence, and whether
+  query predicates include the routing keys expected by the data topology.
 - For sharded Vitess databases, vindex usage for each query pattern: the
   percentage of traffic using relevant vindexes and the vindex-usage trend
   over time. The API exposes per-pattern `index_usages` and
@@ -32,12 +54,47 @@ For the selected database and branch, inspect:
   by comparing API windows. Treat missing or declining relevant-vindex
   usage as an indexing or routing investigation input, not as proof that a
   new index is required.
+- For Vitess databases, request and response size metrics: bytes returned,
+  bytes returned per query, max bytes returned per query, bytes received,
+  bytes received per query, and max bytes received per query. Use high
+  inbound/request bytes to identify clients sending unusually large
+  statements or parameter payloads; use high outbound/response bytes to
+  identify result sets or query patterns driving network egress.
+
+### Branch metrics
+
+Use branch metrics when the assessment needs database-level context beyond a
+single query pattern:
+
+- Time-series workload, latency, error, connection, storage, network, and
+  engine utilization metrics.
+- Current capacity or usage values, such as storage usage percentage or
+  connection capacity.
+- SQL query and tag-level metrics when a trend needs to be compared with
+  Query Insights or SQLCommenter tags.
+- Vitess tablet, keyspace, shard, fan-out, VTGate, and table-storage
+  dimensions when available.
+- Postgres CPU, memory, IOPS, WAL, replication, connection-pooling, and
+  backup-activity metrics when available.
+
+Start with branch metrics to establish the resource trend, then use Query
+Insights to attribute that trend to query fingerprints, tags, routes, jobs,
+or deploys.
 
 ### Insights API surface
 
 Query Insights is public API: read-only GET endpoints under
 `organizations/{org}/databases/{db}/branches/{branch}`, authorized by a
-service token or OAuth token with `read_databases`/`read_database`.
+service token or OAuth token with `read_databases`/`read_database`; service
+tokens need `read_database` permission for these endpoints. Use them for the
+dashboard-backed telemetry surfaces: query statistics, per-fingerprint
+statistics and summaries, query errors, anomalies, query tags and tag
+groupings, and Postgres traffic budgets affecting a query fingerprint. Verify
+exact paths in the OpenAPI reference before calling.
+
+Service tokens are unchanged by DPoP. Custom OAuth API clients that opt in to
+DPoP-bound tokens must send a DPoP proof on the token request and a fresh proof
+on each API request.
 
 - `/insights` — aggregated statistics per query pattern over the requested
   window. Set the window with `from`/`to` (ISO 8601) or `period` (for
@@ -58,10 +115,13 @@ service token or OAuth token with `read_databases`/`read_database`.
 - `/insights/errors` — error fingerprints with counts and messages (`q`
   searches the error message; sort by `count`, `lastRun`, `totalTime`, or
   `timePerQuery`). `/insights/errors/{fingerprint}` lists the failing
-  executions behind one error fingerprint.
+  executions behind one error fingerprint. From the CLI, use
+  `pscale insights errors show <database> <branch> <fingerprint> --org <org>`
+  for that drill-down.
 - `/insights/anomalies` and `/insights/anomalies/{id}` — anomaly windows
   with per-query correlation coefficients identifying which patterns moved
-  with the anomaly.
+  with the anomaly. From the CLI, use
+  `pscale insights anomalies show <database> <branch> <anomaly-id> --org <org>`.
 - `/insights/tags` — tag keys with observed values (`values_limit`,
   `literal_values_only`, and `fingerprint`/`keyspace` filters);
   `/insights/tags/{tag}` for a single key. `/insights/tags/summaries`
@@ -72,15 +132,120 @@ service token or OAuth token with `read_databases`/`read_database`.
   and rules that affect a fingerprint (Postgres).
 
 Aggregates cover the requested window. Duration fields use names like
-`sum_total_duration_millis`, with explicit share-of-window percent fields
-(`sum_total_duration_percent`); both totals and percentages are reliable
-for the window requested.
+`sum_total_duration_millis` — not `total_time_millis` — with explicit
+share-of-window percent fields (`sum_total_duration_percent`); both totals and
+percentages are reliable for the window requested.
 
-The response schema is shared across engines, but some fields are
+The response schema is shared across supported engines, but some fields are
 engine-specific: CPU/IO durations and block-cache statistics
 (`sum_cpu_duration_millis`, `blocks_read`, `block_cache_hit_ratio`, …) are
-populated for Postgres; shard queries, keyspaces, `tablet_type`, and
-routing-index (vindex) usage are populated for Vitess.
+populated for Postgres and Postgres-derived engines such as Neki where
+exposed; shard queries, keyspaces, and `tablet_type` appear for
+sharded/routed engines; routing-index (vindex) usage is populated for Vitess.
+Neki exposes sharded Postgres routing and scatter-query evidence where
+available, and `tablet_type=rdonly` identifies traffic routed to read-only
+replicas when the client explicitly uses the `rdonly` target. Vitess Insights
+also surfaces request-size columns for bytes received from clients, including
+average and max bytes received per query; these pair with bytes returned
+columns to show both directions of query network traffic.
+
+### Insights CLI surface
+
+The `pscale insights` command group provides a read-only CLI surface for the
+same diagnosis loop. When using `pscale`, prefer the native Insights commands
+over ad hoc API paths, and use `--format json` for automation:
+
+- `insights queries` — top queries ranked by total time, count, p99 latency,
+  rows read, and related metrics.
+- `insights errors` — failing query patterns with error messages.
+- `insights anomalies` — resource anomalies and correlated query patterns.
+- `insights recommendations` — schema recommendations with ready-to-apply DDL.
+- `pscale insights tags <database> <branch>` lists tag keys.
+- `pscale insights tags show <database> <branch> <name>` inspects one tag.
+- `pscale insights tags summaries <database> <branch> --tags <key>` groups
+  query statistics by one or more tag keys.
+- `pscale insights queries samples <database> <branch> <fingerprint>
+  --keyspace <keyspace>` fetches recent samples (collected executions) for a
+  query pattern. Use the fingerprint and keyspace returned by
+  `pscale insights queries`.
+- `pscale insights queries show <database> <branch> <query-id>` for one
+  execution; the ID is a sample ID, not a fingerprint.
+- `pscale insights queries summary <database> <branch> <fingerprint>` for
+  the aggregate for one fingerprint.
+- `pscale insights queries traffic-budgets <database> <branch> <fingerprint>`
+  for Postgres Traffic Control budgets affecting a fingerprint.
+
+Treat CLI output as evidence for the same tables and recommendations this
+skill produces; do not apply schema changes or change Traffic Control from
+`pscale insights` output without explicit approval.
+
+Query samples include full SQL, duration, and query tags. Treat them as
+sensitive observability evidence: summarize patterns and measurements in
+reports, and avoid copying literal SQL or tag values that may contain secrets,
+PII, tenant identifiers, access tokens, or other customer data unless the
+operator explicitly approved that disclosure path.
+
+Generated query-pattern reports are managed separately from live Insights:
+`pscale branch query-patterns list/show` inspect report artifacts, while
+`pscale branch query-patterns delete` removes a report and requires approval.
+When a workflow needs an offline or shareable report artifact instead of live
+telemetry, download a Query Insights query-pattern report with
+`pscale branch query-patterns download <database> <branch> --org <org> --output <path>`.
+The command works for Postgres and Vitess branches and saves a CSV after report
+generation completes. Use the CSV as report evidence; use the live Insights API
+or MCP surfaces for current investigation loops.
+
+### MCP Insights surface
+
+When PlanetScale MCP is available, prefer the read-only Insights tools for
+agent analysis. Query-error investigation and query-tag attribution can start
+without hand-building API paths:
+
+- `planetscale_list_query_error_patterns` — failing queries on a branch,
+  grouped by error fingerprint.
+- `planetscale_list_query_error_executions` — the individual failed
+  executions behind a fingerprint, including normalized SQL and metadata.
+- `planetscale_list_query_tags` — tag keys on a branch's queries, observed
+  values, and query counts.
+- `planetscale_get_query_tag` — one tag key and its values.
+- `planetscale_list_query_tag_summaries` — query statistics grouped by tag
+  value, including total time, latency, rows read, and errors.
+
+Use these tools to answer "which queries are failing?" and "which executions
+sit behind this error fingerprint?" Treat their output as read-only Insights
+evidence and apply the same sensitivity rules as execution-level API data.
+
+### Branch metrics API and CLI surface
+
+Branch metrics are read-only public API endpoints under
+`organizations/{org}/databases/{db}/branches/{branch}`, authorized by a
+service token with `read_branch` access or OAuth `read_branches`/`read_branch`
+scope:
+
+- `/metrics` — historical time series. Request one or more metric names and a
+  named `period` or explicit `from`/`to` range.
+- `/metrics/instant` — current metric values for capacity and utilization
+  checks.
+
+From the CLI, use `pscale metrics` with `pscale` 0.321.0 or later:
+
+```bash
+pscale metrics show <database> <branch> --org <org> --metric queries --metric latency_p99 --period 1h --format json
+pscale metrics instant <database> <branch> --org <org> --metric planetscale_volume_usage_percentage --format json
+pscale metrics report <database> <branch> --org <org> --period 1d --format json
+```
+
+Use `show` for targeted historical series, `instant` for current values, and
+`report` for an engine-aware branch performance report. The report differs by
+engine, so preserve the `engine`, `period`, and section names in evidence.
+
+Other read-only metrics commands:
+
+- `pscale metrics queries`, `pscale metrics tables`, and
+  `pscale metrics tags` for query-pattern series, table storage, and tag-set
+  metrics on Postgres or Vitess.
+- Vitess-only `pscale metrics tablets` and `pscale metrics keyspace-tables`
+  for tablet series and keyspace-grouped table storage.
 
 ### Tag coverage
 
@@ -90,25 +255,30 @@ For each expensive or anomalous query, determine:
 - Which service produced it?
 - Which route, job, controller, or action produced it?
 - Which deployment SHA produced it?
+- Are required tags missing or present with empty values?
 - Is the tag cardinality safe?
 - Are tags consistent across frameworks and languages?
 - Use the tags API to answer these questions: `/insights/tags` shows which
   keys and values are present, and `/insights/tags/summaries?tags=...`
-  attributes load per tag value. In the Vitess dashboard, filter the query
-  table with `tag:key:value` and drill into query details to see tags on
-  individual executions. Built-in query metadata and SQLCommenter tags are
-  both valid attribution sources.
+  attributes load per tag value. With the CLI, use `pscale insights tags`
+  and `pscale insights tags summaries` for the same read-only tag
+  inventory. The MCP query-tag tools expose the same investigation path in
+  agent clients. In the Vitess dashboard, filter the query table with
+  `tag:key:value` and drill into query details to see tags on individual
+  executions. Built-in query metadata and SQLCommenter tags are both valid
+  attribution sources.
 
 ### Raw query collection
 
 Check whether raw query / complete query collection is enabled. On
 Postgres the effective state is the `pginsights.raw_queries` cluster
-parameter (per branch, dashboard Extensions tab, default `false`); the
-database API object's `insights_raw_queries` field is a separate surface.
-When the two differ, report the cluster parameter as the effective state
-and do not describe the difference as an inconsistency. On Vitess there
-is no cluster parameter; the database API's `insights_raw_queries` field
-is the effective state.
+parameter (per branch, default `false`); inspect branch parameters with
+`pscale branch parameters list <database> <branch> --org <org> --format json`
+or in the dashboard Extensions tab. The database API object's
+`insights_raw_queries` field is a separate surface. When the two differ, report
+the cluster parameter as the effective state and do not describe the difference
+as an inconsistency. On Vitess there is no cluster parameter; the database API's
+`insights_raw_queries` field is the effective state.
 
 Report it as a capability state, not a risk posture. Raw query collection
 records literal parameter values per execution, which pattern-level Insights
@@ -130,6 +300,35 @@ record the rationale rather than a default judgment in either direction.
 Tags and raw collection are complementary instruments: tags attribute a
 pattern to a code path; raw collection identifies the specific invocation.
 Assessments should evaluate both.
+
+### Insights Agent
+
+When a slow query or schema recommendation needs deeper triage, use an
+Insights Agent run as an analysis input rather than inventing the diagnosis.
+Start a run from the CLI with `pscale insights agent runs create` or from MCP
+with `planetscale_start_insights_agent_run`, passing at most five slow query
+fingerprints or schema recommendations. List/show existing runs first when
+possible to avoid duplicate work.
+
+Service tokens need `read_insights_agent` to list and show runs, and
+`write_insights_agent` to start or cancel runs. Updating recurring
+`slow_query` or `schema_recommendation` schedules with
+`pscale insights agent schedules update` or
+`planetscale_update_insights_agent_schedule` is an automation change and needs
+approval under `../planetscale-change-gates-and-approval-contract/SKILL.md`.
+
+When Insights Agent is part of the workflow, review completed runs alongside
+the underlying query patterns or schema recommendations:
+
+- Confirm whether a run opened a PR, explained that no change was justified, or
+  failed/skipped.
+- Completed runs can be rated from the dashboard, CLI
+  (`pscale insights agent runs feedback`), API, or MCP
+  (`planetscale_submit_insights_agent_run_feedback`). Use feedback to record
+  why a run was not useful (`wrong_diagnosis`, `fix_wont_work`, `too_risky`,
+  `already_known`, `doesnt_fit`, or `other`).
+- Keep feedback notes free of secrets, personal data, customer data, and
+  proprietary code excerpts; the note is sent to PlanetScale.
 
 ## SQLCommenter tag schema
 
@@ -178,13 +377,15 @@ Recommend normalizing at the application boundary.
 For each top query pattern, produce:
 
 - Fingerprint or normalized query.
-- Current metrics.
+- Current Insights and branch metrics that explain the finding.
 - Current tags.
 - Missing tags.
 - Likely source in application code.
 - Whether it is a schema recommendation candidate.
 - Whether it is a Traffic Control candidate.
 - Whether it is an application optimization candidate.
+- Evidence source: live Insights pattern, single error/anomaly drill-down, or
+  generated query-pattern report.
 
 ## Recommendation classes
 
@@ -198,11 +399,19 @@ Recommend replacing high-cardinality tags with bounded values.
 
 ### Add Traffic Control warning budget
 
-For Postgres only, recommend `warn` mode budgets for expensive but important routes, jobs, analytics, exports, or third-party integrations.
+For Postgres only, recommend `warn` mode budgets for expensive but important
+routes, jobs, analytics, exports, third-party integrations, or traffic missing
+required tags. Missing-value tag rules are useful during instrumentation
+rollouts because they match queries where a tag is absent or empty.
 
 ### Add schema recommendation workflow
 
-For Vitess, recommend turning open schema recommendations into branch/deploy-request work. For Postgres, recommend turning them into reviewed migrations against a non-production branch.
+For Vitess, recommend turning open schema recommendations into
+branch/deploy-request work. For Neki, recommend a reviewed migration or issue
+that names the native DDL or managed DDL path and verifies shard-key,
+reference-table, GSI, and scatter-query implications. For Postgres, recommend
+turning recommendations into reviewed migrations against a non-production
+branch.
 
 ### Fix code path
 
@@ -213,7 +422,10 @@ Recommend a repository PR when the expensive query is caused by N+1, missing pag
 Do not:
 
 - Enable raw query collection.
+- Paste full query samples containing sensitive literals or tag values into
+  public/shared reports.
 - Add tags to code.
+- Change weekly report query filters.
 - Change Traffic Control budgets.
 - Apply schema recommendations.
 - Run production EXPLAIN ANALYZE on expensive queries.
@@ -230,6 +442,8 @@ Return:
 - Recommended tag schema for this application.
 - Candidate Traffic Control slices.
 - Candidate schema and code changes.
+- Candidate Insights Agent runs for unresolved slow query fingerprints or
+  schema recommendations.
 - Proposed changes requiring approval.
 
 End with:

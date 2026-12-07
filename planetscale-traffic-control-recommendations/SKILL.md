@@ -16,7 +16,14 @@ Run this skill only for PlanetScale Postgres.
 Before recommending rules, inspect:
 
 - Current budgets and rules.
+- Use `pscale traffic-control budget list <database> <branch> --org <org>` for
+  budget inventory; add `--fingerprint <fingerprint>` when investigating which
+  budgets contain a rule for a known query fingerprint, or use
+  `pscale insights queries traffic-budgets` when CLI access is the available
+  interface.
 - Insights query patterns.
+- For candidate Postgres fingerprints, any Query Insights API data showing
+  which traffic budgets already affect the fingerprint.
 - Current query tags.
 - Application routes and jobs.
 - Known critical paths.
@@ -39,6 +46,8 @@ Look for:
 - BI tools.
 - Agent-generated read queries.
 - High-frequency polling.
+- Read-heavy workloads that could be moved to a Postgres dedicated read
+  replica instead of only being throttled on the primary.
 - Known expensive query fingerprints.
 - Customer-triggered endpoints with high variance.
 
@@ -65,6 +74,12 @@ Prefer tag-based rules when tags are stable and bounded:
 - `job=DailyBackfill`
 - `service=analytics-worker`
 
+Use missing-value tag rules for traffic that lacks a required tag or sends it
+empty, such as queries missing `application` or `service` during a tagging
+rollout. Missing-value rules can be combined with other tags in the same rule;
+in the dashboard choose `missing value`, and in the CLI represent it as an
+empty value such as `--tag key=application,value=`.
+
 Use fingerprint rules when:
 
 - A specific known query pattern is dangerous.
@@ -87,7 +102,11 @@ Intent: prevent agents from starving application traffic.
 
 Mode: start in `warn`.
 
-Recommendation: agents should prefer replicas and read-only scopes. Writes require human approval.
+Recommendation: agents should prefer replicas and read-only scopes. For
+Postgres workloads with sustained agent reads, consider a named dedicated read
+replica when stale reads are acceptable. For OAuth MCP clients, organization MCP query access can prevent query tools or
+write query tools from being granted in new authorizations. Service-token MCP
+clients still depend on token permissions. Writes require human approval.
 
 ### Export/reporting budget
 
@@ -104,6 +123,18 @@ Target: worker service, queue, or job tags.
 Intent: prevent backfills and retries from starving interactive traffic.
 
 Mode: `warn` first; enforce only after confirming queue backpressure behavior.
+
+### Untagged traffic budget
+
+Target: missing or empty required tags such as `application`, `service`, or
+`source`.
+
+Intent: cap uninstrumented traffic separately while teams roll out
+SQLCommenter tags or fix clients that omit required attribution.
+
+Mode: `warn` first; enforce only after confirming the rule is not matching
+critical traffic whose tags are absent for reasons outside the application's
+control.
 
 ### Third-party integration budget
 
@@ -139,6 +170,9 @@ Do not recommend it for unbounded tags such as user IDs, request IDs, raw tenant
 Every recommendation must explain:
 
 - Traffic Control limits resource use; it does not replace query tuning.
+- Traffic Control does not move traffic off the primary cluster. For sustained
+  read-heavy Postgres workloads that tolerate stale reads, a dedicated read
+  replica may be the safer isolation mechanism or complement.
 - It is not a web application firewall.
 - It does not replace application-level rate limits.
 - Limits are guardrails, not exact guarantees for every failure mode.
@@ -157,6 +191,8 @@ For each proposed budget:
 - Proposed tags or fingerprint.
 - Limit rationale.
 - Queries seen in Insights that justify it.
+- Existing budgets already affecting the target fingerprint, if Query Insights
+  exposes that data.
 - Safety risk.
 - Test/observe plan.
 - Rollback plan.
