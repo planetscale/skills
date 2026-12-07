@@ -15,8 +15,6 @@ concurrency:
 jobs:
   auto-merge:
     name: Open PR and enable auto-merge
-    # 272331943 is planetscale-cli[bot]; match its immutable user ID, not the
-    # login, which zizmor flags as spoofable.
     if: >-
       github.actor_id == '272331943' &&
       github.event.sender.id == 272331943 &&
