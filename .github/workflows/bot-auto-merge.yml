@@ -1,0 +1,101 @@
+name: Open and auto-merge bot PRs
+
+# Mirrors planetscale/cli's sync-planetscale-go.yml: when the planetscale-cli
+# GitHub App pushes a branch here, open a PR for it and enable GitHub
+# auto-merge so it merges once required reviews and checks pass. Pushes from
+# anyone else are ignored and go through normal review.
+#
+# Auth comes from the CLI GitHub App (vars.CLI_APP_ID,
+# secrets.CLI_APP_PRIVATE_KEY, scoped to the release environment as in
+# planetscale/cli); the app must be installed on this repository with contents
+# and pull request write access.
+
+on:
+  push:
+    branches-ignore:
+      - main
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  auto-merge:
+    name: Open PR and enable auto-merge
+    # 272331943 is planetscale-cli[bot]; match its immutable user ID, not the
+    # login, which zizmor flags as spoofable.
+    if: >-
+      github.actor_id == '272331943' &&
+      github.event.sender.id == 272331943 &&
+      github.event.deleted == false
+    runs-on: ubuntu-latest
+    # This job only reads secrets and deploys nothing, so skip creating
+    # deployment records.
+    environment:
+      name: release
+      deployment: false
+    steps:
+      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        id: app-token
+        with:
+          app-id: ${{ vars.CLI_APP_ID }}
+          private-key: ${{ secrets.CLI_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ github.event.repository.name }}
+
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BRANCH: ${{ github.ref_name }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          state=$(gh pr view --repo "$GITHUB_REPOSITORY" "$BRANCH" \
+            --json state --jq .state 2>/dev/null || echo NONE)
+          if [ "$state" = "OPEN" ]; then
+            echo "PR for $BRANCH already open"
+            exit 0
+          fi
+          title=$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA" \
+            --jq '.commit.message | split("\n")[0]')
+          {
+            echo "Automated change pushed by planetscale-cli[bot] to \`$BRANCH\`."
+            echo
+            echo "Auto-merge is enabled; the PR merges once required reviews and"
+            echo "checks pass."
+          } > "$RUNNER_TEMP/pr-body.md"
+          gh pr create \
+            --repo "$GITHUB_REPOSITORY" \
+            --base main \
+            --head "$BRANCH" \
+            --title "$title" \
+            --body-file "$RUNNER_TEMP/pr-body.md"
+
+      # Runs for new PRs and for re-pushes where the PR already exists
+      # (e.g. create succeeded but enabling auto-merge failed).
+      - name: Enable auto-merge
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          pr_json=$(gh pr view --repo "$GITHUB_REPOSITORY" "$BRANCH" \
+            --json url,state,author,autoMergeRequest)
+          if [ "$(printf '%s' "$pr_json" | jq -r .state)" != "OPEN" ]; then
+            echo "PR for $BRANCH is not open; nothing to do"
+            exit 0
+          fi
+          # gh reports GitHub App authors as app/<slug>.
+          author=$(printf '%s' "$pr_json" | jq -r .author.login)
+          if [ "$author" != "app/planetscale-cli" ]; then
+            echo "PR for $BRANCH was opened by $author, not planetscale-cli[bot]; leaving it for normal review"
+            exit 0
+          fi
+          if [ "$(printf '%s' "$pr_json" | jq -r '.autoMergeRequest != null')" = "true" ]; then
+            echo "Auto-merge already enabled for $BRANCH"
+            exit 0
+          fi
+          gh pr merge --repo "$GITHUB_REPOSITORY" --auto --merge \
+            "$(printf '%s' "$pr_json" | jq -r .url)"
