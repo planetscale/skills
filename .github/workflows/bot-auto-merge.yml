@@ -1,14 +1,5 @@
 name: Open and auto-merge bot PRs
 
-# Mirrors planetscale/cli's sync-planetscale-go.yml: when the planetscale-cli
-# GitHub App pushes a branch here, open a PR for it and enable GitHub
-# auto-merge so it merges once required reviews and checks pass. Pushes from
-# anyone else are ignored and go through normal review.
-#
-# Auth comes from the CLI GitHub App (vars.CLI_APP_ID,
-# secrets.CLI_APP_PRIVATE_KEY, scoped to the release environment as in
-# planetscale/cli); the app must be installed on this repository with contents
-# and pull request write access.
 
 on:
   push:
