@@ -324,7 +324,10 @@ Verified interface notes (recheck against the docs when a command fails):
 - Vitess deploy request inspection: `pscale deploy-request queue <database>`,
   `pscale deploy-request operations <database> <number>`, and
   `pscale deploy-request deployment <database> <number>` are read-only
-  inventory commands. `pscale deploy-request throttler update ...` is a
+  inventory commands. Over MCP, `planetscale_list_deploy_requests`,
+  `planetscale_get_deploy_request`, and `planetscale_list_deploy_operations`
+  return the same read-only deploy request and operation details.
+  `pscale deploy-request throttler update ...` is a
   mutation and is outside read-only inventory.
 - Vitess MoveTables workflow inventory: prefer
   `pscale branch vtctl move-tables list <database> <branch> --org <org> --format json`

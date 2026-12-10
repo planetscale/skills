@@ -192,7 +192,11 @@ Allowed by default:
   metadata.
 - Read branch metadata.
 - Read deletion-protection state.
-- Inspect deploy request queue, operations, and deployment details.
+- Inspect deploy request queue, operations, and deployment details. Over MCP,
+  use the read-only `planetscale_list_deploy_requests`,
+  `planetscale_get_deploy_request`, and `planetscale_list_deploy_operations`
+  tools. They cannot open, approve, queue, deploy, or cut over a deploy
+  request; those stay approval-gated.
 - Read Vitess maintenance schedules and migration throttler state.
 - Read live connections when the client has the live-connections permission
   for the target branch.
