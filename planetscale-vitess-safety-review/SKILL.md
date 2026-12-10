@@ -79,8 +79,10 @@ Recommend:
   different tables. Treat parallel deploys as a load-management decision: avoid
   running two resource-intensive migrations at the same time, monitor database
   load, and tune each deploy request's throttler settings independently.
-- Use `pscale deploy-request queue`, `operations`, and `deployment` as
-  read-only evidence when diagnosing active deploys. Treat per-request
+- Use `pscale deploy-request queue`, `operations`, and `deployment`, or the
+  MCP `planetscale_list_deploy_requests`, `planetscale_get_deploy_request`, and
+  `planetscale_list_deploy_operations` tools, as read-only evidence when
+  diagnosing active deploys. Treat per-request
   throttler updates as operational changes that require approval, especially
   when production traffic is affected.
 - Inspect the default Vitess migration throttler with
