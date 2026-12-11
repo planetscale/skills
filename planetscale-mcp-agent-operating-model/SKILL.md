@@ -468,7 +468,9 @@ For read queries:
   failover capacity.
 - Add source tags/comments for agent work.
 - Avoid unbounded scans.
-- Avoid `EXPLAIN ANALYZE` on production unless explicitly approved.
+- Avoid `EXPLAIN ANALYZE` on production unless explicitly approved. For
+  Postgres, start from the captured plans `planetscale_get_branch_insights`
+  returns for notable executions of a query pattern.
 - Limit result sizes.
 - Avoid querying sensitive columns unless required and approved.
 - For Postgres tables with row-level security, remember that the MCP read role

@@ -418,6 +418,37 @@ Recommend:
 - Coordinate any restart-requiring maintenance with the customer’s approved
   maintenance-window process.
 
+## Major version upgrades
+
+PlanetScale Postgres upgrades major versions (currently 17 to 18, latest minor
+only) on a dedicated read replica, not on the primary cluster. The upgrade
+detaches the replica into a new primary, upgrades it, and rebuilds its other
+replicas; the old database stays available.
+
+Check:
+
+- Whether a dedicated read replica exists or must be provisioned for the
+  upgrade.
+- The cutover path: logical replication from the old primary (recommended for
+  most production databases) or a write freeze until the replica catches up.
+- For logical replication: every table has a primary key, failover-enabled
+  slots are configured, no DDL runs on the primary until cutover, slot WAL
+  retention on the primary is monitored, and sequence values are copied
+  before cutover.
+- Extension compatibility, since extensions are updated to their latest
+  versions during the upgrade.
+
+Recommend:
+
+- Cut over only after the upgraded branch's replicas are rebuilt and its first
+  backup completes. Until then it runs without HA and cannot be restored from
+  backup or PITR; PITR also cannot restore across the upgrade.
+- Drop the upgrade subscription, slot, publication, and replication role after
+  cutover.
+
+Do not upgrade a dedicated read replica's major version without approval. It
+has the same irreversible detach effects as detaching the replica.
+
 Do not reschedule maintenance or change version-related settings without approval.
 
 ## Storage configuration
