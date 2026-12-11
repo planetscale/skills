@@ -460,6 +460,11 @@ Record:
   organization.
 - Organization SSO status, SSO email domains, and whether role management is
   delegated to the identity provider when that state is in scope.
+- When role management is delegated to the identity provider, recent SSO and
+  directory-sync role or team changes from the List SSO changes API
+  (`GET /organizations/{organization}/sso/changes`, last 90 days; needs
+  `manage_sso` plus member read access). Summarize by change type and reason
+  rather than copying member emails or IdP groups into reports.
 - Whether organization MFA is required for members when organization security
   posture is in scope.
 - Whether operators and automation use predefined or custom organization roles.

@@ -194,7 +194,8 @@ Always requires explicit approval:
 - Change Neki read-only replica count.
 - Create, update, resize, change storage for, or change parameters for a
   dedicated read replica.
-- Detach a non-production Postgres dedicated read replica.
+- Detach a non-production Postgres dedicated read replica, or upgrade one to
+  a new Postgres major version (which also detaches it).
 - Create, complete, cancel, clean up, or retry Neki managed DDL workflows.
 - Change Neki router groups, configuration profiles, data topology, reference
   table bindings, global secondary indexes, shard count, table placement, or
@@ -237,7 +238,8 @@ Requires explicit approval, named target confirmation, rollback plan, and ideall
   including a Postgres switchover in the no-replica case where the branch is
   restarted in place.
 - Disabling deletion protection on a production database or branch.
-- Detaching a Postgres dedicated read replica from a production parent branch.
+- Detaching a Postgres dedicated read replica from a production parent branch,
+  including upgrading it to a new Postgres major version.
 - Deleting branches, databases, database roles, organization custom roles,
   organization members, webhooks, backups, keyspaces, dedicated read replicas,
   generated query-pattern reports, or traffic rules.

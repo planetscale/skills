@@ -211,6 +211,12 @@ Recommend:
 - For CLI automation, use `pscale org sso show` and
   `pscale org sso domain list` as read-only checks; service tokens need
   `manage_sso` for the broader SSO command family.
+- When IdP-managed roles look wrong, read the 90-day SSO log (Settings →
+  Authentication) or the List SSO changes API
+  (`GET /organizations/{organization}/sso/changes`) to see which SSO login or
+  directory sync changed a role or team and why. The API needs `manage_sso`
+  plus member read access and returns member emails and IdP groups, so treat
+  its output as personal data.
 
 ### Organization custom roles
 

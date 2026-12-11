@@ -34,6 +34,12 @@ For the selected database and branch, inspect:
 - Query error patterns and individual failed executions when available
   through MCP or CLI.
 - Notable queries and active anomalies.
+- For Postgres, captured `EXPLAIN (FORMAT JSON)` plans for notable executions
+  (completed queries over 1 second or reading more than 10,000 rows). Compare
+  a slow execution's plan with a fast one for the same pattern to spot a
+  changed index or join strategy. Errored queries, uncollected notable
+  executions, and executions from before capture was enabled have no plan.
+  Prefer these captured plans over running `EXPLAIN ANALYZE` on production.
 - Query patterns affected by recent deploys.
 - Query patterns attached to schema recommendations.
 - If CLI access is available, compare MCP/API evidence with read-only
@@ -210,6 +216,10 @@ without hand-building API paths:
 - `planetscale_get_query_tag` — one tag key and its values.
 - `planetscale_list_query_tag_summaries` — query statistics grouped by tag
   value, including total time, latency, rows read, and errors.
+- `planetscale_get_branch_insights` — query-pattern Insights for a branch. For
+  Postgres, it marks executions with a captured `EXPLAIN` plan and returns the
+  plans for the three most recent. When raw query collection is off, literals
+  are removed from plans the same as from query text.
 
 Use these tools to answer "which queries are failing?" and "which executions
 sit behind this error fingerprint?" Treat their output as read-only Insights
