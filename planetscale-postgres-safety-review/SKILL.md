@@ -378,6 +378,12 @@ Check:
 - Whether the scheduled maintenance has already been moved, and how many
   reschedule attempts remain when that information is available.
 - Whether an operations owner will be available during the selected window.
+- The branch's **Failover strategy** parameter. With `manual`, planned
+  maintenance restarts replicas, then waits with a pending-switchover banner
+  until someone starts the switchover from the banner, CLI, or API. Emergency
+  failovers (primary failure, node going away) still happen immediately.
+- Whether a `manual` branch currently has a pending switchover and who owns
+  starting it.
 
 Recommend:
 
@@ -392,9 +398,14 @@ Recommend:
   application readiness before the window.
 - Do not treat every maintenance window as a restart; routine maintenance can
   run in the window without restarting Postgres.
+- Consider `manual` failover strategy when the team needs to control the
+  moment of the planned primary switchover; pair it with an owner and runbook
+  so pending switchovers do not stall maintenance. Do not rely on it to defer
+  emergency failovers.
 
-Do not change the maintenance window or reschedule maintenance without
-approval.
+Do not change the maintenance window, the failover strategy parameter, or
+reschedule maintenance without approval. Starting a pending switchover is an
+availability-impacting operation that also requires approval.
 
 ## Minor versions and security maintenance
 

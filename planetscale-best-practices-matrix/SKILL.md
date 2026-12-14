@@ -451,6 +451,19 @@ otherwise nearest-replica routing may be more appropriate. Creating
 region-scoped passwords or changing read-only-region cluster shape requires
 approval.
 
+### Vitess read-only replicas
+
+Recommend Vitess read-only (`rdonly`) replicas in the primary region for
+analytics, reports, ETL, and other heavy reads that should not slow the
+replicas serving the application. Clients opt in with `<keyspace>@rdonly` or
+`USE @rdonly` on a Primary-type, Read-only-role password; queries fail with
+`no healthy tablet available` instead of falling back when no healthy
+read-only replica exists for a shard. They add no availability or write
+durability, cannot coexist with read-only regions, and are not copied to new
+branches or restores. Use two or more per shard when failures during
+restarts are unacceptable. Changing the count is a billed, approval-required
+topology change.
+
 ### VTGate capacity
 
 Recommend reviewing VTGate size, count, autoscaling settings (including max
@@ -769,8 +782,11 @@ the no-replica behavior where the branch restarts in place.
 Recommend verifying each branch's weekly maintenance window, pending
 restart-requiring maintenance notices, deadline, reschedule state, and
 operations owner. Align restart windows with staffed low-traffic periods and
-capture who receives the 7-day and 3-day administrator emails. Maintenance
-window or reschedule changes require approval.
+capture who receives the 7-day and 3-day administrator emails. Record the
+**Failover strategy** parameter: `manual` makes planned maintenance wait for an
+operator to start the primary switchover (banner, CLI, or API), while emergency
+failovers still happen immediately. Maintenance window, failover strategy, or
+reschedule changes, and starting a pending switchover, require approval.
 
 ### Minor versions and security maintenance
 

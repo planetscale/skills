@@ -293,6 +293,9 @@ Verified interface notes (recheck against the docs when a command fails):
   Vitess read-only regions with each region's slug, cluster size, and replica
   count. This is inventory; creating region-scoped passwords or changing
   read-only-region topology is not.
+- Record each Vitess keyspace's read-only (`rdonly`) replica count from the
+  Clusters page or keyspace details. Running `pscale keyspace resize ...
+  --rdonly-replicas <n>` is a billed topology change, not inventory.
 - `pscale branch vtgate show <database> <branch>` and
   `pscale branch vtgate resize status <database> <branch>` are read-only ways
   to capture Vitess VTGate size/count/autoscaling configuration and pending
@@ -723,6 +726,8 @@ For Postgres only, record:
   planned work and failover-tolerance validation.
 - The weekly maintenance window, any pending restart-requiring maintenance,
   notice/deadline state, and whether the schedule has been rescheduled.
+- The **Failover strategy** parameter (`manual` or default) and whether a
+  planned-maintenance switchover is pending operator action.
 - Current storage configuration: minimum storage, maximum storage,
   autoscaling state, IOPS, throughput, and whether Terraform or another
   infrastructure-as-code source owns those settings.
