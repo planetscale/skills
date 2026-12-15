@@ -177,7 +177,10 @@ jobs:
           if [[ -s remote ]]; then
             head=$(cut -f1 remote)
             jq -e --arg repo "$TARGET" --arg branch "$BRANCH" --arg sha "$head" '
-              any(.[][]; .head.repo.full_name == $repo and .head.ref == $branch and .head.sha == $sha)' pulls.json
+              any(.[][]; .head.repo.full_name == $repo and .head.ref == $branch and .head.sha == $sha)' pulls.json || {
+                echo "::error::$BRANCH exists without a matching open PR. Inspect the branch and reopen the original sync PR before retrying."
+                exit 1
+              }
             gh api "repos/$TARGET/commits/$head" > head.json
             jq -e --arg bot "$APP[bot]" --arg version "${BRANCH#release-v}" '
               .author.login == $bot and .committer.login == $bot and
@@ -226,15 +229,18 @@ jobs:
         run: |
           test -n "$PR"
           gh api "repos/$TARGET/pulls/$PR" > pr.json
-          jq -e --arg app "$APP" --rawfile body output/body.md --arg base "$(cat output/base)" --arg version "$VERSION" --arg repo "$TARGET" '
+          jq -e --arg app "$APP" --rawfile body output/body.md --arg version "$VERSION" --arg repo "$TARGET" '
             .user.login == ($app + "[bot]") and (.body | gsub("\r"; "") | rtrimstr("\n")) == ($body | rtrimstr("\n")) and
-            .state == "open" and .base.ref == "main" and .base.sha == $base and
+            .state == "open" and .base.ref == "main" and
             .head.repo.full_name == $repo and .head.ref == ("release-v" + $version) and
             .title == ("chore(main): release " + $version) and
             ($repo == "planetscale/claude-plugin" or any(.labels[]; .name == "autorelease: pending"))' pr.json
           head=$(jq -r .head.sha pr.json)
           gh api "repos/$TARGET/git/commits/$head" > commit.json
-          jq -e --arg tree "$(cat output/tree)" '.tree.sha == $tree and .verification.verified' commit.json
+          jq -e --arg tree "$(cat output/tree)" --arg base "$(cat output/base)" '
+            .tree.sha == $tree and .verification.verified and
+            (.parents | length) == 1 and .parents[0].sha == $base' commit.json
+          test "$(gh api "repos/$TARGET/git/ref/heads/main" --jq .object.sha)" = "$(cat output/base)"
           echo "[Review $TARGET](https://github.com/$TARGET/pull/$PR)" >> "$GITHUB_STEP_SUMMARY"
           if [[ "$AUTO_MERGE" == "true" ]]; then
             gh pr merge --repo "$TARGET" "$PR" --auto --squash --match-head-commit "$head"

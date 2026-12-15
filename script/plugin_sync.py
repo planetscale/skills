@@ -264,14 +264,22 @@ def previous_pins(repo, plugin):
     return {source["repo"]: source["sha"] for source in sources}
 
 
-def shipped_revision(source, previous):
+def shipped_revision(repo, source, previous):
     if not re.fullmatch(r"[0-9a-f]{40}", previous):
         raise ValueError(f"Invalid {source.repo} revision: {previous}")
     if previous == source.sha:
         return source
     git(source.root, "merge-base", "--is-ancestor", previous, source.sha)
-    paths = ([".", ":!.github", ":!script/plugin_sync.py"] if source.repo == "skills"
-             else ["skills", "LICENSE", "README.md"])
+    operating = source.repo == "skills"
+    paths = [":(glob)planetscale-*/**" if operating else "skills"]
+    if repo != "vscode-agent-plugin":
+        paths.append("LICENSE")
+    if repo == "claude-plugin":
+        paths.append("README.md")
+        if operating:
+            paths.extend(["APPROVAL_POLICY.md", "script/setup"])
+    if repo == "cursor-plugin" and operating:
+        paths = [".", ":!.github", ":!script/plugin_sync.py"]
     if git(source.root, "diff", "--name-only", previous, source.sha, "--", *paths):
         return source
     return source._replace(sha=previous)
@@ -314,7 +322,7 @@ def prepare_release(repo, plugin, sources, previous):
 def build(repo, plugin, sources):
     require_regular_tree(plugin)
     previous = previous_pins(repo, plugin)
-    sources = [shipped_revision(source, previous[source.repo]) for source in sources]
+    sources = [shipped_revision(repo, source, previous[source.repo]) for source in sources]
     operating, database = sources
     if repo in ("cursor-plugin", "vscode-agent-plugin"):
         name = "skills" if repo == "cursor-plugin" else "planetscale-skills"
