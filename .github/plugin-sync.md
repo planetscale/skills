@@ -2,7 +2,7 @@
 
 [Sync plugins](workflows/sync-plugins.yml) is the only scheduled job. Every Monday at 09:00 UTC it uses this repository's event commit and resolves [database-skills](https://github.com/planetscale/database-skills) once. The five matrix jobs run the [same builder](../script/plugin_sync.py) in parallel, validate skills and links, set the hosted MCP URL and prepare a patch version plus release notes. The source repositories stay independent.
 
-A failed build stops all PR writes. A current plugin produces only a base marker. Each changed plugin gets one signed release PR. The publisher rechecks the base, paths, content tree, author, signature and release metadata. The default is review by a person. Fix conflicting or stale release PRs first and rerun the workflow on current main. No downstream code executes in the job that uses the App.
+A failed build stops all PR writes. A current plugin produces only a base marker. With writes enabled, the publisher checks for a superseded weekly PR even on unchanged runs. If the verified App owns the PR and signed head, it cancels any queued auto-merge, closes the obsolete PR and removes the bot branch. Each changed plugin gets one signed release PR. The publisher rechecks the base, paths, content tree, author, signature and release metadata. The default is review by a person. Fix conflicting or stale release PRs first and rerun the workflow on current main. No downstream code executes in the job that uses the App.
 
 ## Enable once
 
