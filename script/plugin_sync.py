@@ -165,6 +165,22 @@ ANTIGRAVITY_REFERENCES = {
 }
 
 
+def antigravity_headings(body):
+    heading = re.compile(r"^(#{1,3} |(?=Verified interface notes \())(.+)$", re.M)
+    fence = ""
+    for line in re.finditer(r"^.+$", body, re.M):
+        marker = re.fullmatch(r" {0,3}(`{3,}|~{3,})(.*)", line[0])
+        if fence:
+            if marker and marker[1].startswith(fence) and not marker[2].strip():
+                fence = ""
+        elif marker:
+            fence = marker[1]
+        elif match := heading.match(body, line.start()):
+            yield match
+    if fence:
+        raise ValueError("Unclosed code fence in Antigravity skill")
+
+
 def antigravity_guide(path):
     text = path.read_text()
     header, body = text.split("\n---\n", 1)
@@ -175,7 +191,7 @@ def antigravity_guide(path):
         raise ValueError(f"Review oversized Antigravity skill: {path}")
 
     for name, titles in groups.items():
-        headings = list(re.finditer(r"^(#{1,3} |(?=Verified interface notes \())(.+)$", body, re.M))
+        headings = list(antigravity_headings(body))
         matches = [i for i, h in enumerate(headings) if h[2] in titles]
         if [headings[i][2] for i in matches] != titles:
             raise ValueError(f"Review changed Antigravity sections in {path}: {name}")
@@ -199,11 +215,15 @@ def antigravity_guide(path):
     instruction = (
         f"Before applying this skill, read {files} in this directory. "
         "If any file is missing or unreadable, stop and report it. "
-        "Apply only the instructions relevant to the current task.\n\n"
+        "Apply only the instructions relevant to the current task."
     )
-    body = body.replace("## Purpose\n\n", "## Purpose\n\n" + instruction, 1)
+    purposes = [h.end() for h in antigravity_headings(body) if h[0] == "## Purpose"]
+    if len(purposes) != 1:
+        raise ValueError(f"Expected one Purpose section in {path}")
+    start = purposes[0]
+    body = body[:start] + "\n\n" + instruction + body[start:]
     text = header + "\n---\n" + body
-    if instruction not in body or len(body.encode()) > 24000 or len(text.splitlines()) > 800:
+    if len(body.encode()) > 24000 or len(text.splitlines()) > 800:
         raise ValueError(f"Review Antigravity skill layout and size: {path}")
     path.write_text(text)
 
