@@ -125,24 +125,87 @@ def render_index(plugin, namespace, children):
     read_skill(dest)
 
 
+ANTIGRAVITY_REFERENCES = {
+    "best-practices-matrix": {
+        "vitess": ["Vitess-specific recommendations"],
+        "neki": ["Neki-specific recommendations"],
+        "postgres": ["Postgres-specific recommendations"],
+    },
+    "mcp-agent-operating-model": {
+        "scheduled-loops": [
+            "Tier 1 — propose through the review workflow (no authorization needed)",
+            "Tier 2 — execute the review-gate action (standing authorization required)",
+        ],
+    },
+    "postgres-safety-review": {
+        "insights": ["Query Insights and pginsights"],
+        "connections": ["Connections, pooling, and network safety", "Dedicated read replicas"],
+        "configuration": ["Cluster parameters", "Extensions"],
+    },
+    "pscale-cli-automation": {
+        "postgres": ["Postgres branch operations", "Neki configuration-profile commands"],
+        "vitess": ["Vitess operational CLI surfaces"],
+    },
+    "readonly-inventory": {
+        "interfaces": ["Verified interface notes (recheck against the docs when a command fails):"],
+        "engine-checks": [
+            "Postgres Traffic Control", "Postgres safety", "Parameters and infrastructure as code",
+            "Neki topology and sizing", "Neki query planning", "Neki safety", "Vitess safety",
+        ],
+    },
+    "vitess-safety-review": {
+        "observability": [
+            "Query Insights", "Prometheus reparent and VTOrc metrics", "Anomalies", "Schema recommendations",
+        ],
+        "replicas": [
+            "Read-only regions and cluster shape", "Read-only (`rdonly`) replicas",
+            "VTGate capacity and configuration",
+        ],
+    },
+}
+
+
 def antigravity_guide(path):
     text = path.read_text()
     header, body = text.split("\n---\n", 1)
-    if len(body.encode()) <= 24000:
+    if len(body.encode()) <= 24000 and len(text.splitlines()) <= 800:
         return
-    guide = path.with_name("full-guide.md")
-    with guide.open("x") as f:
-        f.write(body)
-    intro = body.split("\n## ", 2)
-    summary = "\n## ".join(intro[:2])
-    if len(summary.encode()) > 22000:
-        summary = "Read the full guide linked below."
-    path.write_text(
-        header
-        + "\n---\n"
-        + summary.rstrip()
-        + "\n\nRead the [complete instructions](full-guide.md) before taking any action.\n"
+    groups = ANTIGRAVITY_REFERENCES.get(path.parent.name)
+    if not groups:
+        raise ValueError(f"Review oversized Antigravity skill: {path}")
+
+    for name, titles in groups.items():
+        headings = list(re.finditer(r"^(#{1,3} |(?=Verified interface notes \())(.+)$", body, re.M))
+        matches = [i for i, h in enumerate(headings) if h[2] in titles]
+        if [headings[i][2] for i in matches] != titles:
+            raise ValueError(f"Review changed Antigravity sections in {path}: {name}")
+        first = headings[matches[0]]
+        level = len(first[1]) or 3
+        peers = [h for h in headings[matches[0]:] if len(h[1]) <= level]
+        if [h[2] for h in peers[:len(titles)]] != titles:
+            raise ValueError(f"Noncontiguous Antigravity sections in {path}: {name}")
+        end = peers[len(titles)].start() if len(peers) > len(titles) else len(body)
+        section = body[first.start():end]
+        if len(section.encode()) > 46080 or len(section.splitlines()) > 800:
+            raise ValueError(f"Antigravity reference exceeds one read in {path}: {name}")
+        reference = path.with_name(f"{name}.md")
+        with reference.open("x") as f:
+            f.write(section.rstrip("\n") + "\n")
+        label = ", ".join(titles) if first[1] else "Verified interface notes"
+        link = f"Read [{label}]({reference.name}).\n\n"
+        body = body[:first.start()] + link + body[end:]
+
+    files = ", ".join(f"`{name}.md`" for name in groups)
+    instruction = (
+        f"Before applying this skill, read {files} in this directory. "
+        "If any file is missing or unreadable, stop and report it. "
+        "Apply only the instructions relevant to the current task.\n\n"
     )
+    body = body.replace("## Purpose\n\n", "## Purpose\n\n" + instruction, 1)
+    text = header + "\n---\n" + body
+    if instruction not in body or len(body.encode()) > 24000 or len(text.splitlines()) > 800:
+        raise ValueError(f"Review Antigravity skill layout and size: {path}")
+    path.write_text(text)
 
 
 def flat_layout(plugin, sources, antigravity):

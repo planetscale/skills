@@ -16,7 +16,7 @@ A failed build stops all PR writes. A current plugin produces only a base marker
 
 Claude exposes the merged version through its repository marketplace. Codex, Antigravity, Cursor and VS Code use their existing Release Please publishers. Each generated PR is itself the release PR. A normal feature release still follows the existing process. If an archive upload fails after tagging, check the release assets and rebuild from the exact tag before retrying the upload. External store submissions and hosted MCP server deployments are separate.
 
-The plugin names, file locations, submodules and index templates follow the client formats. Codex and Antigravity include two generated navigation indexes in addition to the source guides. Antigravity links oversized guides to the full instructions in the same directory.
+The plugin names, file locations, submodules and index templates follow the client formats. Codex and Antigravity include two generated navigation indexes in addition to the source guides. Antigravity keeps the original skill paths, workflow instructions, approval boundaries and output sections inline. Only named sections in `ANTIGRAVITY_REFERENCES` move to adjacent files so their relative links still work. The builder stops for review on unrecognized oversized guides, missing or reordered section groups, or a generated file exceeding its read limit.
 
 ## Local preview
 
