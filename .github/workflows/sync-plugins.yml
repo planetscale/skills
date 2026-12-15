@@ -1,0 +1,214 @@
+name: Sync plugins
+
+on:
+  pull_request:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: Build only, without opening pull requests
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-sync-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sources:
+    if: github.repository == 'planetscale/skills'
+    runs-on: ubuntu-latest
+    outputs:
+      database: ${{ steps.resolve.outputs.database }}
+    steps:
+      - id: resolve
+        run: |
+          set -eo pipefail
+          sha=$(git ls-remote --exit-code https://github.com/planetscale/database-skills.git refs/heads/main | cut -f1)
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "database=$sha" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: sources
+    runs-on: ubuntu-latest
+    strategy: &plugins
+      fail-fast: false
+      matrix:
+        repo: [claude-plugin, codex-plugin, cursor-plugin, vscode-agent-plugin, antigravity-plugin]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.sha }}
+          path: skills
+          persist-credentials: false
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: planetscale/database-skills
+          ref: ${{ needs.sources.outputs.database }}
+          path: database-skills
+          persist-credentials: false
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: planetscale/${{ matrix.repo }}
+          ref: main
+          path: plugin
+          persist-credentials: false
+      - name: Sync, validate and prepare one release
+        env:
+          REPO: ${{ matrix.repo }}
+        run: |
+          set -eo pipefail
+          python3 -I skills/script/plugin_sync.py "$REPO" plugin database-skills output | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name != 'pull_request'
+        with:
+          name: sync-${{ matrix.repo }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: [sources, build]
+    if: >-
+      github.repository == 'planetscale/skills' && github.ref == 'refs/heads/main' &&
+      vars.PLUGIN_SYNC_ENABLED == 'true' &&
+      (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.preview))
+    runs-on: ubuntu-latest
+    environment: plugin-sync
+    strategy: *plugins
+    env:
+      TARGET: planetscale/${{ matrix.repo }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: sync-${{ matrix.repo }}
+          path: output
+      - name: Check for changes
+        id: plan
+        run: |
+          test -s output/base
+          if [[ -f output/sync.patch ]]; then
+            version=$(cat output/version)
+            [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+          else
+            echo "$TARGET is current" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        if: steps.plan.outputs.version
+        with:
+          repository: ${{ env.TARGET }}
+          ref: main
+          path: plugin
+          persist-credentials: false
+      - name: Verify the base and generated tree
+        if: steps.plan.outputs.version
+        run: |
+          set -eo pipefail
+          test "$(git -C plugin rev-parse HEAD)" = "$(cat output/base)"
+          git -C plugin apply --index ../output/sync.patch
+          test "$(git -C plugin write-tree)" = "$(cat output/tree)"
+          git -C plugin diff --cached --name-only -z | python3 -c '
+          import os, sys
+          allowed = {"CHANGELOG.md", ".release-please-manifest.json", "plugin.json",
+                     ".github/plugin/plugin.json", ".claude-plugin/plugin.json",
+                     ".codex-plugin/plugin.json", ".cursor-plugin/plugin.json", "skill-sources.json",
+                     ".skills-versions.json", ".mcp.json", "mcp.json", "mcp_config.json"}
+          roots = {"skills", "database-skills", "planetscale-skills", "third_party"}
+          for path in os.fsdecode(sys.stdin.buffer.read()).split("\0"):
+              if path and path not in allowed and path.split("/")[0] not in roots:
+                  sys.exit(f"Unexpected path: {path!r}")'
+          git -C plugin ls-files -s | awk '$1 == "120000" {exit 1}'
+      - name: Reject superseded source snapshots
+        if: steps.plan.outputs.version
+        env:
+          DATABASE_SHA: ${{ needs.sources.outputs.database }}
+        run: |
+          set -eo pipefail
+          for repo in skills database-skills; do
+            expected=$GITHUB_SHA
+            if [[ "$repo" == database-skills ]]; then expected=$DATABASE_SHA; fi
+            latest=$(git ls-remote --exit-code "https://github.com/planetscale/$repo.git" refs/heads/main | cut -f1)
+            if [[ "$latest" != "$expected" ]]; then
+              echo "::error::$repo has moved. Start a new sync on main."
+              exit 1
+            fi
+          done
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        id: app
+        if: steps.plan.outputs.version
+        with:
+          app-id: ${{ secrets.PR_OPENER_APP_ID }}
+          private-key: ${{ secrets.PR_OPENER_PRIVATE_KEY }}
+          owner: planetscale
+          repositories: ${{ matrix.repo }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Check for competing release PRs
+        if: steps.plan.outputs.version
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP: ${{ steps.app.outputs.app-slug }}
+          BRANCH: release-v${{ steps.plan.outputs.version }}
+        run: |
+          gh api --paginate --slurp "repos/$TARGET/pulls?base=main&state=open" > pulls.json
+          jq -e --arg repo "$TARGET" --arg branch "$BRANCH" --arg app "$APP" '
+            [ .[][] | select(.head.repo.full_name == $repo) |
+              select(any(.labels[]; .name == "autorelease: pending") or
+                (.head.ref | startswith("release-v") or startswith("chore/update-skills") or startswith("chore/update-vendored-skills"))) ] |
+            all(.head.ref == $branch and .user.login == ($app + "[bot]"))' pulls.json
+          git -C plugin ls-remote origin "refs/heads/$BRANCH" > remote
+          if [[ -s remote ]]; then
+            head=$(cut -f1 remote)
+            jq -e --arg repo "$TARGET" --arg branch "$BRANCH" --arg sha "$head" '
+              any(.[][]; .head.repo.full_name == $repo and .head.ref == $branch and .head.sha == $sha)' pulls.json
+            gh api "repos/$TARGET/commits/$head" > head.json
+            jq -e --arg bot "$APP[bot]" --arg version "${BRANCH#release-v}" '
+              .author.login == $bot and .committer.login == $bot and
+              .commit.verification.verified and (.parents | length) == 1 and
+              (.commit.message | rtrimstr("\n") | rtrimstr("\n")) == ("chore(main): release " + $version)' head.json
+            gh api "repos/$TARGET/compare/$(jq -r '.parents[0].sha' head.json)...main" --jq .status > ancestry
+            grep -Eq '^(identical|ahead)$' ancestry
+          fi
+      - uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1
+        id: pr
+        if: steps.plan.outputs.version
+        with:
+          path: plugin
+          token: ${{ steps.app.outputs.token }}
+          base: main
+          branch: release-v${{ steps.plan.outputs.version }}
+          sign-commits: true
+          delete-branch: true
+          title: "chore(main): release ${{ steps.plan.outputs.version }}"
+          commit-message: "chore(main): release ${{ steps.plan.outputs.version }}"
+          labels: "${{ matrix.repo != 'claude-plugin' && 'autorelease: pending' || '' }}"
+          body-path: output/body.md
+      - name: Verify the signed release PR
+        if: steps.plan.outputs.version
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR: ${{ steps.pr.outputs.pull-request-number }}
+          VERSION: ${{ steps.plan.outputs.version }}
+          APP: ${{ steps.app.outputs.app-slug }}
+          AUTO_MERGE: ${{ vars.PLUGIN_SYNC_AUTO_MERGE }}
+        run: |
+          test -n "$PR"
+          gh api "repos/$TARGET/pulls/$PR" > pr.json
+          jq -e --arg app "$APP" --rawfile body output/body.md --arg base "$(cat output/base)" --arg version "$VERSION" --arg repo "$TARGET" '
+            .user.login == ($app + "[bot]") and (.body | gsub("\r"; "") | rtrimstr("\n")) == ($body | rtrimstr("\n")) and
+            .state == "open" and .base.ref == "main" and .base.sha == $base and
+            .head.repo.full_name == $repo and .head.ref == ("release-v" + $version) and
+            .title == ("chore(main): release " + $version) and
+            ($repo == "planetscale/claude-plugin" or any(.labels[]; .name == "autorelease: pending"))' pr.json
+          head=$(jq -r .head.sha pr.json)
+          gh api "repos/$TARGET/git/commits/$head" > commit.json
+          jq -e --arg tree "$(cat output/tree)" '.tree.sha == $tree and .verification.verified' commit.json
+          echo "[Review $TARGET](https://github.com/$TARGET/pull/$PR)" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$AUTO_MERGE" == "true" ]]; then
+            gh pr merge --repo "$TARGET" "$PR" --auto --squash --match-head-commit "$head"
+          fi
