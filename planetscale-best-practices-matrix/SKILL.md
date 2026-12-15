@@ -916,7 +916,7 @@ connections, so application retry behavior must be part of the test plan.
 
 ### Live connections
 
-Recommend inspecting MCP `planetscale_list_live_connections`,
+Recommend inspecting MCP `list_branch_live_connections`,
 `pscale branch connections show --format json`, `pscale branch connections
 top`, or the dashboard Connections page during active connection-pressure
 incidents to identify live sessions, blockers, idle-in-transaction roots,

@@ -266,7 +266,7 @@ Recommend:
   series when reason or role labels change and does not expose the first
   restart as an increase.
 
-Use `planetscale_get_postgres_logs` through MCP when Postgres behavior needs
+Use `get_postgres_logs` through MCP when Postgres behavior needs
 server-log evidence. Start with the smallest useful window and filter by log
 level, server role, pod, or LogsQL query before broadening. Logs are
 diagnostic evidence for errors, warnings, checkpoint activity, restarts, and
@@ -547,7 +547,7 @@ Check:
   replica-with-availability-zone-affinity, and whether affinity still matches
   the application's locality and failover requirements.
 - Live connection/session pressure through MCP
-  `planetscale_list_live_connections` or `pscale branch connections top`,
+  `list_branch_live_connections` or `pscale branch connections top`,
   including blockers and idle-in-transaction sessions when diagnosing active
   incidents.
 - Live sessions in the dashboard Connections page when a human or browser

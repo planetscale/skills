@@ -207,16 +207,16 @@ When PlanetScale MCP is available, prefer the read-only Insights tools for
 agent analysis. Query-error investigation and query-tag attribution can start
 without hand-building API paths:
 
-- `planetscale_list_query_error_patterns` — failing queries on a branch,
+- `list_query_error_patterns` — failing queries on a branch,
   grouped by error fingerprint.
-- `planetscale_list_query_error_executions` — the individual failed
+- `list_query_error_executions` — the individual failed
   executions behind a fingerprint, including normalized SQL and metadata.
-- `planetscale_list_query_tags` — tag keys on a branch's queries, observed
+- `list_query_tags` — tag keys on a branch's queries, observed
   values, and query counts.
-- `planetscale_get_query_tag` — one tag key and its values.
-- `planetscale_list_query_tag_summaries` — query statistics grouped by tag
+- `get_query_tag` — one tag key and its values.
+- `list_query_tag_summaries` — query statistics grouped by tag
   value, including total time, latency, rows read, and errors.
-- `planetscale_get_branch_insights` — query-pattern Insights for a branch. For
+- `get_branch_insights` — query-pattern Insights for a branch. For
   Postgres, it marks executions with a captured `EXPLAIN` plan and returns the
   plans for the three most recent. When raw query collection is off, literals
   are removed from plans the same as from query text.
@@ -316,7 +316,7 @@ Assessments should evaluate both.
 When a slow query or schema recommendation needs deeper triage, use an
 Insights Agent run as an analysis input rather than inventing the diagnosis.
 Start a run from the CLI with `pscale insights agent runs create` or from MCP
-with `planetscale_start_insights_agent_run`, passing at most five slow query
+with `start_insights_agent_run`, passing at most five slow query
 fingerprints or schema recommendations. List/show existing runs first when
 possible to avoid duplicate work.
 
@@ -324,7 +324,7 @@ Service tokens need `read_insights_agent` to list and show runs, and
 `write_insights_agent` to start or cancel runs. Updating recurring
 `slow_query` or `schema_recommendation` schedules with
 `pscale insights agent schedules update` or
-`planetscale_update_insights_agent_schedule` is an automation change and needs
+`update_insights_agent_schedule` is an automation change and needs
 approval under `../planetscale-change-gates-and-approval-contract/SKILL.md`.
 
 When Insights Agent is part of the workflow, review completed runs alongside
@@ -334,7 +334,7 @@ the underlying query patterns or schema recommendations:
   failed/skipped.
 - Completed runs can be rated from the dashboard, CLI
   (`pscale insights agent runs feedback`), API, or MCP
-  (`planetscale_submit_insights_agent_run_feedback`). Use feedback to record
+  (`submit_insights_agent_feedback`). Use feedback to record
   why a run was not useful (`wrong_diagnosis`, `fix_wont_work`, `too_risky`,
   `already_known`, `doesnt_fit`, or `other`).
 - Keep feedback notes free of secrets, personal data, customer data, and
