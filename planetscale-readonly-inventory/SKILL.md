@@ -149,7 +149,7 @@ Verified interface notes (recheck against the docs when a command fails):
   `pscale backup policy show <database> <policy-id>` read scheduled backup
   policy metadata. Create/update/delete backup-policy commands change recovery
   posture and require approval.
-- MCP `planetscale_get_branch_backups` shows backup policies that apply to a
+- MCP `list_branch_backups` shows backup policies that apply to a
   branch, its recent backups, and full backup details. It has its own MCP
   permission.
 - `pscale pgbouncer list <database> <branch>` and
@@ -170,7 +170,7 @@ Verified interface notes (recheck against the docs when a command fails):
   metadata, including CIDR/IP restrictions when configured. Under
   service-token authentication, token-management CLI commands are blocked; use
   `pscale api organizations/{org}/service-tokens` for read-only inventory.
-- Live connections: MCP `planetscale_list_live_connections`,
+- Live connections: MCP `list_branch_live_connections`,
   `pscale branch connections show <database> <branch> --format json`
   (scriptable), and `pscale branch connections top <database> <branch>`
   (interactive or captured live view) are live read-only session inventory
@@ -262,20 +262,20 @@ Verified interface notes (recheck against the docs when a command fails):
   exposes read-only metrics drill-downs: `pscale metrics queries`,
   `pscale metrics tables`, `pscale metrics tags`, and Vitess-only
   `pscale metrics tablets` and `pscale metrics keyspace-tables`.
-- MCP branch metrics: `planetscale_get_branch_metrics` is read-only and works
+- MCP branch metrics: `get_branch_metrics` is read-only and works
   for Vitess, Postgres, and Neki. Use it for branch CPU, memory, disk,
   replication lag, and connection summaries. The default summary covers the
   last hour and includes current disk and connection numbers. Memory
   utilization includes page cache; record RSS and cache separately when
   available. Query-level statistics still belong to Insights.
 - MCP query-error diagnostics are read-only Insights evidence:
-  `planetscale_list_query_error_patterns` groups failing queries by error
-  fingerprint, and `planetscale_list_query_error_executions` returns the
+  `list_query_error_patterns` groups failing queries by error
+  fingerprint, and `list_query_error_executions` returns the
   individual failed executions for a fingerprint, including normalized SQL
   and metadata. Treat execution metadata with the same sensitivity as other
   Insights drill-down output.
 - MCP Postgres server logs are read-only operational evidence via
-  `planetscale_get_postgres_logs`. The default window is the last hour; narrow
+  `get_postgres_logs`. The default window is the last hour; narrow
   by log level, time range, server role, and pod when available. A raw LogsQL
   `query` can further filter or aggregate, but do not paste unreviewed raw
   logs into customer reports or public artifacts because log lines may contain
@@ -327,8 +327,8 @@ Verified interface notes (recheck against the docs when a command fails):
 - Vitess deploy request inspection: `pscale deploy-request queue <database>`,
   `pscale deploy-request operations <database> <number>`, and
   `pscale deploy-request deployment <database> <number>` are read-only
-  inventory commands. Over MCP, `planetscale_list_deploy_requests`,
-  `planetscale_get_deploy_request`, and `planetscale_list_deploy_operations`
+  inventory commands. Over MCP, `list_deploy_requests`,
+  `get_deploy_request`, and `list_deploy_operations`
   return the same read-only deploy request and operation details.
   `pscale deploy-request throttler update ...` is a
   mutation and is outside read-only inventory.
@@ -395,7 +395,7 @@ Verified interface notes (recheck against the docs when a command fails):
   `pscale insights recommendations show <database> <number> --org <org>` to
   fetch one recommendation's full ready-to-apply DDL for review.
 - Backups and PITR: branch-level backup policy evidence is available through
-  MCP `planetscale_get_branch_backups`. If that permission or interface is not
+  MCP `list_branch_backups`. If that permission or interface is not
   available, record backup posture from `pscale backup list` and the
   database-level backup policy (`pscale backup policy list/show`). PITR state
   has no verified read path; mark PITR "not assessed in this run" unless a

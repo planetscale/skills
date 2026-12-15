@@ -13,15 +13,15 @@ Define how agents should use PlanetScale MCP safely. Agents should use productio
 
 Use the PlanetScale MCP insights-only server when the task only needs Insights and Schema Recommendations.
 It can also be used for read-only query-tag attribution when tools such as
-`planetscale_list_query_tags`, `planetscale_get_query_tag`, and
-`planetscale_list_query_tag_summaries` are available.
+`list_query_tags`, `get_query_tag`, and
+`list_query_tag_summaries` are available.
 
 Use the full PlanetScale MCP server only when the task explicitly requires
 database/schema access beyond Insights, such as live connection inspection
 or branch backup inventory. Prefer read-only scopes.
 
 When branch-level resource posture is needed, use the MCP server's
-`planetscale_get_branch_metrics` tool if available. It is read-only and
+`get_branch_metrics` tool if available. It is read-only and
 returns branch CPU, memory, disk, replication lag, and connection metrics for
 Vitess, Postgres, and Neki. Query-level statistics remain an Insights task.
 
@@ -90,8 +90,8 @@ Treat revocation as an approved change, not a default assessment action.
 
 ## MCP feedback and question tools
 
-The PlanetScale MCP server may expose tools such as `planetscale_submit_feedback`
-and `planetscale_ask_question` for sending product feedback or unanswered
+The PlanetScale MCP server may expose tools such as `submit_mcp_feedback`
+and `ask_documentation_question` for sending product feedback or unanswered
 questions to the PlanetScale team. Treat these as external communication tools,
 not read-only evidence collection: each submission can include the tool,
 organization, database, PlanetScale user ID, and email address.
@@ -193,8 +193,8 @@ Allowed by default:
 - Read branch metadata.
 - Read deletion-protection state.
 - Inspect deploy request queue, operations, and deployment details. Over MCP,
-  use the read-only `planetscale_list_deploy_requests`,
-  `planetscale_get_deploy_request`, and `planetscale_list_deploy_operations`
+  use the read-only `list_deploy_requests`,
+  `get_deploy_request`, and `list_deploy_operations`
   tools. They cannot open, approve, queue, deploy, or cut over a deploy
   request; those stay approval-gated.
 - Read Vitess maintenance schedules and migration throttler state.
@@ -436,7 +436,7 @@ For read queries:
   CLI evidence instead of treating the missing tool as database state.
 - Prefer replicas or read-only replicas when available and the task can
   tolerate replica-lag semantics.
-- `planetscale_execute_read_query` routes reads to replicas by default when a
+- `execute_read_query` routes reads to replicas by default when a
   branch has replicas configured (`use_replica: true`). Set
   `use_replica: false` only when the task needs primary-read semantics, such
   as checking immediately-after-write state or primary-only behavior.
@@ -470,7 +470,7 @@ For read queries:
 - Add source tags/comments for agent work.
 - Avoid unbounded scans.
 - Avoid `EXPLAIN ANALYZE` on production unless explicitly approved. For
-  Postgres, start from the captured plans `planetscale_get_branch_insights`
+  Postgres, start from the captured plans `get_branch_insights`
   returns for notable executions of a query pattern.
 - Limit result sizes.
 - Avoid querying sensitive columns unless required and approved.
@@ -484,15 +484,15 @@ For read queries:
   CPU time metrics are Postgres-only; do not ask for the same CPU-sorted
   view on Vitess.
 - For query failures, prefer the read-only MCP query-error tools before
-  broader database access: `planetscale_list_query_error_patterns` to find
-  failing fingerprints, then `planetscale_list_query_error_executions` for
+  broader database access: `list_query_error_patterns` to find
+  failing fingerprints, then `list_query_error_executions` for
   the executions behind a selected fingerprint.
-- For Postgres logs, use `planetscale_get_postgres_logs` with the narrowest
+- For Postgres logs, use `get_postgres_logs` with the narrowest
   practical time range, level, server role, pod, or LogsQL filter. Logs can
   include operationally sensitive context; summarize relevant facts instead
   of copying raw log lines into public artifacts.
 - For branch-level resource questions, prefer
-  `planetscale_get_branch_metrics` over ad hoc SQL probes. Its default summary
+  `get_branch_metrics` over ad hoc SQL probes. Its default summary
   covers the last hour and includes current disk and connection numbers.
   Memory utilization includes page cache, so compare RSS and cache separately
   when deciding whether memory pressure is application-resident or cache-heavy.
