@@ -534,11 +534,15 @@ Check:
 - Whether connection pool size matches runtime and deployment model.
 - Whether serverless or edge environments can create connection storms.
 - Dedicated PgBouncer topology from `pscale pgbouncer list/show`: target
-  (`primary`, `replica`, or affinity mode), size, replica count, and current
-  resize state.
+  (`primary`, `replica`, or affinity mode), size, replica count (including
+  any per-availability-zone counts), and current resize state.
 - Whether dedicated PgBouncers are dashboard-managed or Terraform-managed,
   and whether the configured size, target, replica count, and parameter
   overrides match the workload.
+- Whether per-zone PgBouncer counts (`replicas_per_zone`, Beta in the API)
+  match where client connections actually arrive: zones receiving most
+  connections may need more PgBouncers, while uneven counts can leave a zone
+  under-pooled if traffic shifts there during a failover or zone outage.
 - Whether dedicated replica PgBouncers target primary, replica, or
   replica-with-availability-zone-affinity, and whether affinity still matches
   the application's locality and failover requirements.
@@ -581,6 +585,11 @@ Recommend:
   PgBouncers with `planetscale_postgres_bouncer` so size, target (`primary`,
   `replica`, or `replica_az_affinity`), replica count, and parameter overrides
   are reviewed as infrastructure code and drift is detected.
+- When most connections arrive in one availability zone, consider adding
+  dedicated PgBouncers only in that zone (dashboard, or `replicas_per_zone`
+  (Beta) in the API) instead of scaling every zone. Keep enough PgBouncers in
+  other zones to absorb traffic during zone failures, and treat per-zone count
+  changes as pooling changes that need an approved change plan.
 - For dedicated replica PgBouncers, enable or disable connection availability
   zone affinity deliberately: it can now be switched after creation, but it
   changes connection routing behavior and should be reviewed like other pooling
@@ -617,8 +626,8 @@ Recommend:
   with Insights `egressBytes`, application deploys, workload changes, and
   network posture before recommending traffic or connectivity changes.
 
-Do not change network restrictions, PgBouncer targets, or PgBouncer affinity
-without approval. Network and pooling changes can break application
+Do not change network restrictions, PgBouncer targets, PgBouncer affinity, or
+per-zone PgBouncer counts without approval. Network and pooling changes can break application
 connectivity or shift traffic unexpectedly. Do not cancel running queries or
 terminate connections from the dashboard without explicit approval for the
 named branch/session; those actions can interrupt application work.

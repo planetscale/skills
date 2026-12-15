@@ -833,7 +833,8 @@ data and require explicit approval before generating or uploading one.
 
 Recommend where connection churn or serverless/edge behavior creates pressure,
 subject to transaction-pooling limitations. For dedicated PgBouncers, inventory
-target, size, replica count, affinity, and resize state with
+target, size, replica count (including per-availability-zone counts), affinity,
+and resize state with
 `pscale pgbouncer list/show`; create, resize, retarget, and delete through a
 named change plan. If Terraform is the customer's source of truth, recommend
 `planetscale_postgres_bouncer` for dedicated PgBouncers so size, target,
@@ -844,6 +845,12 @@ For dedicated replica PgBouncers, review whether availability-zone affinity is
 enabled and whether it matches locality and failover goals. Switching affinity
 after creation is supported, but it changes routing behavior and requires
 approval.
+
+PgBouncer counts can differ per availability zone (dashboard, or the
+`replicas_per_zone` field, Beta, in the API). When most connections arrive in
+one zone, recommend adding PgBouncers there rather than in every zone, while
+keeping enough capacity elsewhere for zone failover. Changing per-zone counts
+requires approval like any other resize.
 
 ### Private connectivity and IP restrictions
 

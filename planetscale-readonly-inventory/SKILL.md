@@ -711,6 +711,9 @@ For Postgres only, record:
 - Whether PgBouncer is used for appropriate workloads.
 - Whether dedicated PgBouncers are managed in Terraform, including size,
   target, replica count, and parameter overrides when present.
+- Whether dedicated PgBouncer counts per availability zone
+  (`replicas_per_zone`, Beta in the API) match where client connections arrive,
+  without leaving any zone too thin to absorb failover traffic.
 - Whether dedicated replica PgBouncers use availability-zone affinity when the
   application's locality and failover requirements justify it.
 - Whether Postgres logs show relevant ERROR/WARNING entries, checkpoint
