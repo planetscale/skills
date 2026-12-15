@@ -152,8 +152,9 @@ Always requires explicit approval:
   organization.
 - Export authentication-attempt or audit reports containing client IPs,
   credential identifiers, usernames, or failure details.
-- Create, resize, cancel resize, delete, or retarget dedicated PgBouncers, or
-  change connection pooling behavior.
+- Create, resize, cancel resize, delete, or retarget dedicated PgBouncers,
+  change their per-availability-zone counts (`replicas_per_zone`), or change
+  connection pooling behavior.
 - Cancel running or live queries, kill transactions, or terminate live
   connections on non-production branches.
 - Create, drop, or change failover support for Postgres logical replication

@@ -276,7 +276,8 @@ Not allowed by default (the review-gate actions and non-reviewable mutations):
 - Change maintenance windows or reschedule restart-requiring maintenance.
 - Change storage limits, autoscaling, IOPS, or throughput.
 - Change IP restrictions or private connectivity.
-- Create, resize, retarget, or delete dedicated PgBouncers.
+- Create, resize, retarget, or delete dedicated PgBouncers, or change their
+  per-availability-zone counts.
 - Create, update, or delete backup policies.
 - Change a backup's protected status.
 - Export authentication-attempt reports unless the operator approved the
