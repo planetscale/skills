@@ -247,7 +247,37 @@ MANIFESTS = {
 }
 
 
-def prepare_release(repo, plugin, sources):
+def previous_pins(repo, plugin):
+    if repo in ("cursor-plugin", "vscode-agent-plugin"):
+        directory = "skills" if repo == "cursor-plugin" else "planetscale-skills"
+        return {
+            "skills": git(plugin, "rev-parse", f"HEAD:{directory}"),
+            "database-skills": git(plugin, "rev-parse", "HEAD:database-skills"),
+        }
+    if repo == "claude-plugin":
+        pins = json.loads((plugin / ".skills-versions.json").read_text())
+        return {
+            "skills": pins["planetscale-skills"]["sha"],
+            "database-skills": pins["database-skills"]["sha"],
+        }
+    sources = json.loads((plugin / "skill-sources.json").read_text())["sources"]
+    return {source["repo"]: source["sha"] for source in sources}
+
+
+def shipped_revision(source, previous):
+    if not re.fullmatch(r"[0-9a-f]{40}", previous):
+        raise ValueError(f"Invalid {source.repo} revision: {previous}")
+    if previous == source.sha:
+        return source
+    git(source.root, "merge-base", "--is-ancestor", previous, source.sha)
+    paths = ([".", ":!.github", ":!script/plugin_sync.py"] if source.repo == "skills"
+             else ["skills", "LICENSE", "README.md"])
+    if git(source.root, "diff", "--name-only", previous, source.sha, "--", *paths):
+        return source
+    return source._replace(sha=previous)
+
+
+def prepare_release(repo, plugin, sources, previous):
     fields = {plugin / path: "version" for path in MANIFESTS[repo]}
     if repo != "claude-plugin":
         fields[plugin / ".release-please-manifest.json"] = "."
@@ -263,10 +293,13 @@ def prepare_release(repo, plugin, sources):
     url = f"https://github.com/planetscale/{repo}"
     link = f"{url}/compare/v{current}...v{version}" if repo != "claude-plugin" else url
     notes = f"## [{version}]({link})\n\n### Skills and MCP configuration\n\n"
-    notes += "\n".join(
-        f"* [{source.repo} at {source.sha[:7]}]({source.url}/commit/{source.sha})"
-        for source in sources
-    )
+    changes = []
+    for source in sources:
+        old = previous[source.repo]
+        if old != source.sha:
+            compare = f"{source.url}/compare/{old}...{source.sha}"
+            changes.append(f"* [{source.repo} `{old[:7]}` → `{source.sha[:7]}`]({compare})")
+    notes += "\n".join(changes) or "* Refresh the generated plugin files at the existing source revisions."
     changelog = plugin / "CHANGELOG.md"
     header, history = changelog.read_text().split("\n", 1)
     if header != "# Changelog":
@@ -280,6 +313,8 @@ def prepare_release(repo, plugin, sources):
 
 def build(repo, plugin, sources):
     require_regular_tree(plugin)
+    previous = previous_pins(repo, plugin)
+    sources = [shipped_revision(source, previous[source.repo]) for source in sources]
     operating, database = sources
     if repo in ("cursor-plugin", "vscode-agent-plugin"):
         name = "skills" if repo == "cursor-plugin" else "planetscale-skills"
@@ -315,7 +350,7 @@ def build(repo, plugin, sources):
     git(plugin, "add", "-A")
     if not git(plugin, "diff", "--cached", "--name-only"):
         return None
-    release = prepare_release(repo, plugin, sources)
+    release = prepare_release(repo, plugin, sources, previous)
     git(plugin, "add", "-A")
     return release
 

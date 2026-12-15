@@ -20,11 +20,11 @@ The plugin names, file locations, submodules and index templates follow the clie
 
 ## Local preview
 
-Use a clean clone of each source and a disposable clone of the target without initialized submodules. The builder stages changes in the target checkout. It never pushes. From the directory containing your clones, run the following for any matrix repository.
+Use a clean, full-history clone of each source and a disposable clone of the target without initialized submodules. The builder stages changes in the target checkout. It never pushes. From the directory containing your clones, run the following for any matrix repository.
 
 ```sh
 python3 -I skills/script/plugin_sync.py vscode-agent-plugin vscode-agent-plugin database-skills output
 git -C vscode-agent-plugin diff --cached
 ```
 
-Use a new output directory for every run. Upstream commits are part of the shipped provenance, so a new source commit can cause a patch even when the guide text stays the same.
+Use a new output directory for every run. The builder retains existing pins when the shipped source tree is identical. Workflow and builder edits alone only produce a release if they change generated output. Each updated pin links to its upstream comparison. A diverged source history stops the sync for review.
