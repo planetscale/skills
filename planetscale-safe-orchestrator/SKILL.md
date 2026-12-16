@@ -24,9 +24,12 @@ organization teams or roles, maintenance scheduling, storage configuration,
 sleep/wake state, or automation endpoints without explicit approval of a named
 change set.
 
-Class C/D/E mutations require approval per `../planetscale-change-gates-and-approval-contract/SKILL.md`. When in doubt, stop and add to the proposed change set instead of executing.
-
-One exception exists: if the operator explicitly acknowledges the risk and names a scope per `../planetscale-autonomous-execution-mode/SKILL.md`, execution proceeds autonomously under that skill's status and halt discipline instead of stopping for per-change approval. The assessment phases below are identical either way.
+Always finish the audit and show the report and execution plan first.
+Wait for the operator to confirm the specific change IDs and plan before
+any mutation, even in autonomous mode. A pre-audit request or standing
+authorization cannot approve the findings. Follow
+`../planetscale-change-gates-and-approval-contract/SKILL.md` for Class C/D
+actions. Never execute Class E actions.
 
 Sub-skills are sibling folders next to this skill, referenced by relative path; if a referenced path does not exist, locate the sibling skill whose frontmatter `name` matches and use it instead.
 
@@ -234,7 +237,9 @@ Verify:
 - Every proposed mutation has an ID, target, interface, effect, risk, rollback, and test plan
 - Report ends with the required final sentence
 
-**Stop.** Do not apply changes — unless a valid autonomous-mode acknowledgment (per `../planetscale-autonomous-execution-mode/SKILL.md`) accompanied the request, in which case present the report and the execution plan, then continue directly into execution under that skill.
+**Stop.** Present the report and execution plan. Wait for explicit
+confirmation of the change IDs and plan. Without a reply, leave all
+changes as proposals.
 
 ## Required final report structure
 
@@ -249,7 +254,7 @@ Use the template in `../planetscale-customer-report-template/SKILL.md`. Minimum 
 7. **Evidence appendix** — source, command/path, timestamp, value, notes
 8. **Final required sentence** (verbatim):
 
-   > No changes have been applied. Approve specific change IDs before any mutation.
+   > No changes have been applied. Confirm the specific change IDs and plan before applying changes.
 
 ## Handling partial runs
 
@@ -262,18 +267,21 @@ If MCP, CLI, API, or repository access is unavailable:
 
 ## After the report
 
-Two paths into execution:
+Only proceed after the operator confirms the specific change IDs and plan.
+If the plan changes, show the revision and get fresh confirmation.
 
-**Per-change approval.** The operator approves specific change IDs:
+**Per-change approval.** The operator approves the plan for specific change IDs:
 
 1. Re-read `../planetscale-change-gates-and-approval-contract/SKILL.md`
 2. Execute only the named IDs
 3. Produce the post-execution report defined in that skill
 
-**Autonomous mode.** The operator explicitly acknowledges the risk with a named scope ("I accept the risk — apply all report recommendations to storefront-demo, production included"):
+**Autonomous mode.** The operator may approve the plan and acknowledge risk
+in the same reply ("I approve the plan for VIT-1 and VIT-3 on storefront-demo
+and accept the risk, production included").
 
 1. Read `../planetscale-autonomous-execution-mode/SKILL.md` and validate the acknowledgment against its activation contract
-2. Present the dependency-ordered execution plan, then execute end to end with continuous status, per-step verification, and the halt rules from that skill
+2. Execute only the confirmed plan with continuous status, per-step verification and the halt rules from that skill
 3. Produce the run summary and run log
 
 Never interpret "apply best practices", "fix everything", or "go ahead" as either approval or risk acknowledgment.

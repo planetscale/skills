@@ -59,12 +59,13 @@ Allowed without approval:
 
 ### Class B: state-creating proposals
 
-Allowed by default; requires approval only when the operator has demanded strict no-mutation mode:
+Outside an audit, these proposals are allowed by default unless the operator
+requires strict no-mutation mode. After an audit, wait for the operator to
+confirm the specific change IDs and plan before acting on findings, including
+opening a PR.
 
 - Creating a query-pattern report through an API POST, even if the result is read-only telemetry.
-- Starting or canceling a bounded one-shot Insights Agent run for selected slow query fingerprints or schema recommendations, or a one-shot branch tuning run (analysis only; its recommendations apply nothing until accepted).
-- Submitting feedback on a completed Insights Agent run, provided the note does
-  not include secrets, personal data, customer data, or proprietary code.
+- Canceling a bounded one-shot Insights Agent run.
 - Triggering a webhook test event.
 - Creating temporary local branches or files.
 - Opening PRs or issues in external tools.
@@ -77,8 +78,7 @@ Allowed by default; requires approval only when the operator has demanded strict
 Creating database development branches, applying non-production DDL, and opening
 deploy requests are proposals inside an existing review system: nothing reaches
 production until a human merges or deploys. The gate belongs on the merge/deploy
-action (Class C/D), not on proposal creation. An agent that stops to ask
-permission to open a PR is misclassifying. For Vitess deploy requests, any
+action (Class C/D). For Vitess deploy requests, any
 schema update after approval automatically dismisses existing approvals and
 removes the deploy request from the deploy queue; treat that as a required
 re-review, not as a still-approved change.
@@ -92,6 +92,12 @@ cleanup.
 
 Always requires explicit approval:
 
+- Start an Insights Agent run, including branch tuning. Show the organization,
+  database, branch and inputs. Explain that the organization will be billed
+  and the run may open a PR. Wait for explicit approval of this run.
+- Submit Insights Agent feedback. Show the target run, rating, reason and
+  exact note to be sent to PlanetScale. Omit secrets, personal data, customer
+  data and proprietary code. Wait for explicit approval of that payload.
 - Enable or disable safe migrations, including through the dashboard, API,
   CLI, or Terraform.
 - Change deploy request approval settings.
@@ -316,11 +322,17 @@ production is included, that acknowledgment substitutes for per-change approval
 of Class B/C (and Class D when production is included) actions **within the
 named scope only**.
 
+Neither standing authorization nor risk acknowledgment can waive these steps:
+
+- Ask for each Insights Agent run and feedback submission as described in Class C.
+- After an audit, show the report and execution plan. Wait for explicit
+  approval of the change IDs and plan before applying any changes.
+
 Everything else in this skill still applies in autonomous mode:
 
 - Class E is never unlocked by any phrasing.
 - The pre-execution checklist must still be produced for every Class C/D step
-  (shown as the execution plan, not as a stop-and-wait).
+  as part of the plan. Pause for the mandatory confirmations above.
 - The post-execution report is still required.
 - Out-of-scope work still requires new approval or new acknowledgment.
 

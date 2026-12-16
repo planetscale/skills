@@ -150,15 +150,15 @@ The first pass is always read-only. You get the report; nothing changes.
 
 ### Approve changes
 
-Every recommendation in the report has an ID. Approve the ones you want:
+Review the report and the plan for each change, including the commands,
+expected effect and rollback steps. Confirm the IDs and plan together.
 
-> Approve VIT-1 and WEB-1.
+> I approve the plan for VIT-1 and WEB-1.
 
-The agent shows the exact commands, expected effect, and rollback plan
-for each approved ID, executes them one at a time, verifies each by
+The agent executes the approved changes one at a time, verifies each by
 reading state back, and reports.
 
-Work that lives inside a review workflow — development branches, pull
+Outside an audit, work that lives inside a review workflow — development branches, pull
 requests, deploy requests — does not need approval to *prepare*. The
 agent's default deliverable for a schema recommendation is the complete
 reviewable unit: a branch with the DDL applied, a PR with the evidence,
@@ -171,10 +171,15 @@ approval, say so explicitly. Three elements are required — an
 unambiguous risk acknowledgment, a named scope, and whether production
 is included:
 
-> I accept the risk — apply all report recommendations to my-db,
+> I approve the plan for VIT-1 and VIT-3 on my-db and accept the risk,
 > production included.
 
-The agent then plans in dependency order, executes one atomic change at
+After an audit, review the report and confirm the specific change IDs and
+plan before execution. Starting a billed Insights Agent run or sending run
+feedback also requires explicit approval for each action. These requirements
+apply even with standing authorization.
+
+The agent follows the confirmed plan, executes one atomic change at
 a time, verifies each step, streams status the entire way, and halts on
 failure with staged rollbacks. "Go ahead" and "fix everything" do not
 activate this mode; the acknowledgment must be explicit, and it covers
@@ -186,7 +191,9 @@ For unattended runs (cron, CI, agent schedulers), interactive
 acknowledgment is replaced by a **standing authorization**: a committed
 file naming the owner, scope, allowed operations, numeric bounds, expiry
 date, and a status delivery channel. Details and templates are in
-`planetscale-autonomous-execution-mode/SKILL.md`. Recommended loops (see
+`planetscale-autonomous-execution-mode/SKILL.md`. Unattended loops leave
+audit findings, Insights Agent starts and run feedback for confirmation.
+Recommended loops (see
 `planetscale-mcp-agent-operating-model/SKILL.md`):
 
 - **Recommendation-to-PR** (daily) — open schema recommendations become
@@ -208,7 +215,7 @@ Every operation the agent might take is classified before it happens
 |---|---|---|
 | A | Read-only: list, inspect, report | Runs freely |
 | B | Proposals: dev branches, PRs, deploy requests, restore tests | Runs freely — the review workflow is the gate |
-| C | Behavior-changing: safety flags, webhooks, roles, budgets | Approval or authorization required |
+| C | Behavior-changing: safety flags, webhooks, roles, budgets | Approval or scoped authorization. Get explicit approval for each Insights Agent run and each submission of run feedback |
 | D | Production data/availability: deploys, DDL, deletions, credentials | Approval + named target + rollback plan |
 | E | Destructive without recourse: drop production data, disable all safety, expose secrets | Never executed autonomously, under any phrasing |
 
@@ -216,8 +223,8 @@ Two properties hold in every mode, including full autonomy: a change is
 verified by reading state back (not by command exit codes), and every
 run produces an audit log. Reports end with the same contract line:
 
-> No changes have been applied. Approve specific change IDs before any
-> mutation.
+> No changes have been applied. Confirm the specific change IDs and
+> plan before applying changes.
 
 ## The skills
 

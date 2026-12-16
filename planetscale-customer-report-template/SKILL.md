@@ -327,4 +327,4 @@ For each evidence item:
 
 End the report with:
 
-“No changes have been applied. Approve specific change IDs before any mutation.”
+“No changes have been applied. Confirm the specific change IDs and plan before applying changes.”

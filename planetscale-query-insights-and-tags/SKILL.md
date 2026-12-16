@@ -317,12 +317,14 @@ Assessments should evaluate both.
 
 ### Insights Agent
 
-When a slow query or schema recommendation needs deeper triage, use an
-Insights Agent run as an analysis input rather than inventing the diagnosis.
-Start a run from the CLI with `pscale insights agent runs create` or from MCP
+Reuse existing runs first. Before starting any Insights Agent run, including
+branch tuning, show the organization, database, branch and inputs. Explain
+that the organization will be billed and the run may open a PR. Wait for
+explicit approval of this run (Class C).
+
+After approval, start a run from the CLI with `pscale insights agent runs create` or from MCP
 with `start_insights_agent_run`, passing at most five slow query
-fingerprints or schema recommendations. List/show existing runs first when
-possible to avoid duplicate work.
+fingerprints or schema recommendations.
 
 Service tokens need `read_insights_agent` to list and show runs, and
 `write_insights_agent` to start or cancel runs. Updating recurring
@@ -347,6 +349,8 @@ the underlying query patterns or schema recommendations:
 
 - Confirm whether a run opened a PR, explained that no change was justified, or
   failed/skipped.
+- Before sending feedback (Class C), show the target run, rating, reason
+  and exact note. Wait for explicit approval to submit that payload.
 - Completed runs can be rated from the dashboard, CLI
   (`pscale insights agent runs feedback`), API, or MCP
   (`submit_insights_agent_feedback`). Use feedback to record

@@ -13,6 +13,10 @@ description: >-
 
 ## Purpose
 
+Use read-only commands first. The `--force` flag skips CLI prompts.
+It never grants approval. Get explicit confirmation for each billed
+Insights Agent run and each submission of run feedback.
+
 Teach agents how to invoke `pscale` non-interactively. This skill covers **CLI
 conventions only**, including read-only report downloads. Operational workflows
 (inventory, safety review, schema recommendations) use the other skills in this
@@ -21,6 +25,15 @@ assessment.
 
 Use `pscale` **0.292.0 or later** for the automation features below:
 `pscale sql`, `pscale agent-guide`, and structured JSON auth onboarding.
+
+## Safety boundary
+
+CLI automation guidance does not make every `pscale` command safe to run.
+Database, credential, network, billing, and organization mutations still follow
+`../planetscale-change-gates-and-approval-contract/SKILL.md`. In particular,
+`pscale billing payment-method update` opens Stripe Checkout, and payment-method
+show/delete commands expose or change organization billing state; do not run
+them autonomously.
 
 ## Two AGENTS.md files (do not confuse them)
 
@@ -232,7 +245,11 @@ pscale insights recommendations dismiss <database> <number> --reason "not applic
 
 Only run it after approval, with the exact recommendation number and reason.
 
-Insights Agent commands need careful gating:
+Starting an Insights Agent run and sending feedback are Class C actions.
+Before each run, show the target and inputs, explain that the organization
+will be billed and a PR may open, and wait for explicit approval. Before
+sending feedback, show the run, rating, reason and exact sanitized note and
+wait for separate explicit approval.
 
 - `pscale insights agent runs create` starts an Insights Agent run for up to
   five slow query fingerprints or schema recommendations. Listing and showing
@@ -813,15 +830,6 @@ handled under `../planetscale-change-gates-and-approval-contract/SKILL.md`.
   setting for new authorizations. Service-token MCP clients are not bounded by
   that setting; grant the smallest token permissions needed for the tools.
 - **Shell scripts and coding agents** — use `pscale` with `--format json` as above.
-
-## Safety boundary
-
-CLI automation guidance does not make every `pscale` command safe to run.
-Database, credential, network, billing, and organization mutations still follow
-`../planetscale-change-gates-and-approval-contract/SKILL.md`. In particular,
-`pscale billing payment-method update` opens Stripe Checkout, and payment-method
-show/delete commands expose or change organization billing state; do not run
-them autonomously.
 
 ## When this skill is not enough
 
