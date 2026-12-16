@@ -24,7 +24,7 @@ in autonomous mode. Unattended runs must leave these actions as proposals.
 
 Autonomous mode activates only when the operator's message contains all three:
 
-1. **Explicit risk acknowledgment.** An unambiguous statement such as "I understand the risk", "I accept the risk", "I know this can affect production". Softer phrasings — "go ahead", "sounds good", "do it" — do NOT activate autonomous mode; they remain per-change approvals under the change-gates skill.
+1. **Explicit risk acknowledgment.** An unambiguous statement such as "I understand the risk", "I accept the risk", "I know this can affect production". Phrases like "go ahead", "sounds good" or "do it" alone cannot activate autonomous mode or confirm the change IDs and plan.
 2. **A named scope.** One of:
    - Named change IDs ("VIT-1, VIT-3, WEB-1").
    - For work outside an audit, a named database or org with a change-class ceiling.

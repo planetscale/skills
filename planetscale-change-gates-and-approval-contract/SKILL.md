@@ -59,7 +59,10 @@ Allowed without approval:
 
 ### Class B: state-creating proposals
 
-Allowed by default; requires approval only when the operator has demanded strict no-mutation mode:
+Outside an audit, these proposals are allowed by default unless the operator
+requires strict no-mutation mode. After an audit, wait for the operator to
+confirm the specific change IDs and plan before acting on findings, including
+opening a PR.
 
 - Creating a query-pattern report through an API POST, even if the result is read-only telemetry.
 - Canceling a bounded one-shot Insights Agent run.
@@ -75,8 +78,7 @@ Allowed by default; requires approval only when the operator has demanded strict
 Creating database development branches, applying non-production DDL, and opening
 deploy requests are proposals inside an existing review system: nothing reaches
 production until a human merges or deploys. The gate belongs on the merge/deploy
-action (Class C/D), not on proposal creation. An agent that stops to ask
-permission to open a PR is misclassifying. For Vitess deploy requests, any
+action (Class C/D). For Vitess deploy requests, any
 schema update after approval automatically dismisses existing approvals and
 removes the deploy request from the deploy queue; treat that as a required
 re-review, not as a still-approved change.
