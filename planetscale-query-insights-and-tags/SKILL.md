@@ -102,6 +102,10 @@ Service tokens are unchanged by DPoP. Custom OAuth API clients that opt in to
 DPoP-bound tokens must send a DPoP proof on the token request and a fresh proof
 on each API request.
 
+The dashboard Insights view is no longer limited to the last 7 days: navigate
+back through previous weeks to establish baselines and spot weekly or monthly
+periodicity before drawing conclusions from a single window.
+
 - `/insights` — aggregated statistics per query pattern over the requested
   window. Set the window with `from`/`to` (ISO 8601) or `period` (for
   example `1h`, `24h`); search SQL patterns with `q`; sort server-side with
@@ -326,6 +330,17 @@ Service tokens need `read_insights_agent` to list and show runs, and
 `pscale insights agent schedules update` or
 `update_insights_agent_schedule` is an automation change and needs
 approval under `../planetscale-change-gates-and-approval-contract/SKILL.md`.
+
+Branch tuning runs (Vitess and PlanetScale Postgres; not yet Neki) analyze the
+last 7 days of Insights data, CPU and memory metrics, and current parameters,
+then recommend cluster size, replica count, or parameter changes. Each
+recommendation carries evidence, a risk level, cost implications, and a
+restart warning when applicable. Nothing is applied automatically: accepting a
+recommendation queues a normal branch change rather than opening a PR, so gate
+acceptance by the underlying resize, replica, or parameter change class. Runs
+can start on demand (dashboard **Clusters** page, CLI, or MCP) or on a
+per-branch schedule. The 7-day window misses periodic peaks such as monthly
+batch jobs; check older Insights weeks before accepting a downsize.
 
 When Insights Agent is part of the workflow, review completed runs alongside
 the underlying query patterns or schema recommendations:

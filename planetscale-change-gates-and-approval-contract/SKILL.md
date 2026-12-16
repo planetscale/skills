@@ -62,7 +62,7 @@ Allowed without approval:
 Allowed by default; requires approval only when the operator has demanded strict no-mutation mode:
 
 - Creating a query-pattern report through an API POST, even if the result is read-only telemetry.
-- Starting or canceling a bounded one-shot Insights Agent run for selected slow query fingerprints or schema recommendations.
+- Starting or canceling a bounded one-shot Insights Agent run for selected slow query fingerprints or schema recommendations, or a one-shot branch tuning run (analysis only; its recommendations apply nothing until accepted).
 - Submitting feedback on a completed Insights Agent run, provided the note does
   not include secrets, personal data, customer data, or proprietary code.
 - Triggering a webhook test event.
@@ -110,7 +110,11 @@ Always requires explicit approval:
   organization, database, user, tool, customer, or assessment context.
 - Change organization MCP query access.
 - Enable raw query collection.
-- Enable, disable, or change recurring Insights Agent schedules.
+- Enable, disable, or change recurring Insights Agent schedules, including
+  branch tuning schedules.
+- Accept an Insights Agent branch tuning recommendation. Acceptance queues a
+  branch change (cluster resize, replica count, or parameter update), so it
+  takes the gate of that underlying change, including restart warnings.
 - Dismiss a schema recommendation.
 - Enable/disable extensions, update Neki configuration profiles, or change
   database settings and parameters, including settings that require restart.

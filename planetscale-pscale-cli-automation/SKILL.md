@@ -240,7 +240,11 @@ Insights Agent commands need careful gating:
   `write_insights_agent`.
 - `pscale insights agent schedules update` enables, disables, or changes the
   recurring `slow_query` or `schema_recommendation` Insights Agent schedule.
-  Treat schedule changes as automation mutations.
+  Treat schedule changes as automation mutations. Branch tuning runs
+  (cluster size, replica count, and parameter recommendations for Vitess and
+  Postgres) are also available through the CLI; verify the exact run-type
+  value in `pscale insights agent --help` rather than guessing it, and gate
+  acceptance of a recommendation like the branch change it queues.
 - Completed Insights Agent runs can be rated with
   `pscale insights agent runs feedback <database> <branch> <number> --org <org>
   --rating useful|not_useful`. For `not_useful`, include a bounded reason such

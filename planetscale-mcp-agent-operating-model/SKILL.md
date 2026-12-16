@@ -289,6 +289,8 @@ Not allowed by default (the review-gate actions and non-reviewable mutations):
   available.
 - Submit MCP feedback or question payloads to PlanetScale.
 - Enable, disable, or modify recurring Insights Agent schedules.
+- Accept an Insights Agent branch tuning recommendation; it queues a cluster
+  resize, replica count, or parameter change that may require a restart.
 
 ## Agent loops
 
