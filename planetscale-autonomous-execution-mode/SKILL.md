@@ -37,7 +37,7 @@ Record the acknowledgment verbatim in the run log before executing anything.
 
 | Level | Unlocks | Requires |
 |---|---|---|
-| `auto-safe` | Class B + Class C within scope | Risk acknowledgment + scope |
+| `auto-safe` | Class B and C within scope, subject to mandatory confirmations | Risk acknowledgment + scope |
 | `auto-production` | Adds Class D within scope | Risk acknowledgment + scope + explicit production statement |
 | — | Class E | Never available. No phrasing unlocks it. |
 
@@ -50,6 +50,9 @@ Class E operations (dropping production databases/tables, disabling all safety m
 - The operator can say **"stop"** at any time; halt after the current atomic step and produce the partial-run report.
 
 ### Standing authorization (scheduled automation)
+
+Standing authorization cannot approve audit findings, Insights Agent runs
+or run feedback. Leave those decisions to the operator.
 
 Interactive acknowledgment is single-run. Scheduled agents (cron, Cursor
 Automations, webhook-triggered runs) instead operate under a **standing
@@ -123,7 +126,7 @@ Before the first mutation, produce and show an **execution plan**:
 
 The operator handed over control; visibility is what they get in return. Emit status at every stage:
 
-- **Plan announcement** — numbered steps, each with target, exact command/interface, expected effect, rollback mechanism, and class. This is the last thing shown before execution begins.
+- **Plan announcement** — numbered steps, each with target, exact command/interface, expected effect, rollback mechanism, and class. After an audit, wait for the operator to confirm the change IDs and plan.
 - **Per-step, before**: `[step 3/7] STARTING VIT-3a — deploy request: add idx_orders_on_user_id to storefront-demo/main (Class D, revert window available)`
 - **Per-step, after**: `[step 3/7] DONE — deploy request #4 deployed, index visible in schema read-back (took 2m 10s)`
 - **Long-running operations** (deploy requests, migrations, restores, MoveTables imports): poll and report progress at a sensible cadence, not just at completion. Include deploy request queue position, operations, deployment progress, throttler state, whether the deploy request is using normal or aggressive cutover, and other state transitions when available.

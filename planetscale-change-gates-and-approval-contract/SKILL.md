@@ -330,7 +330,7 @@ Everything else in this skill still applies in autonomous mode:
 
 - Class E is never unlocked by any phrasing.
 - The pre-execution checklist must still be produced for every Class C/D step
-  (shown as the execution plan, not as a stop-and-wait).
+  as part of the plan. Pause for the mandatory confirmations above.
 - The post-execution report is still required.
 - Out-of-scope work still requires new approval or new acknowledgment.
 

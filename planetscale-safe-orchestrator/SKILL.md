@@ -254,7 +254,7 @@ Use the template in `../planetscale-customer-report-template/SKILL.md`. Minimum 
 7. **Evidence appendix** — source, command/path, timestamp, value, notes
 8. **Final required sentence** (verbatim):
 
-   > No changes have been applied. Approve specific change IDs before any mutation.
+   > No changes have been applied. Confirm the specific change IDs and plan before applying changes.
 
 ## Handling partial runs
 
@@ -270,7 +270,7 @@ If MCP, CLI, API, or repository access is unavailable:
 Only proceed after the operator confirms the specific change IDs and plan.
 If the plan changes, show the revision and get fresh confirmation.
 
-**Per-change approval.** The operator approves specific change IDs:
+**Per-change approval.** The operator approves the plan for specific change IDs:
 
 1. Re-read `../planetscale-change-gates-and-approval-contract/SKILL.md`
 2. Execute only the named IDs
