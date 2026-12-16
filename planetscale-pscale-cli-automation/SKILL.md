@@ -837,7 +837,6 @@ Install the full PlanetScale skills pack (if not already):
 
 ```sh
 git clone https://github.com/planetscale/skills.git && cd skills && script/setup
-# or: npx skills add planetscale/skills -g -y
 ```
 
 Then run sub-skills or `../planetscale-safe-orchestrator/SKILL.md` for database operations
