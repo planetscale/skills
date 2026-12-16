@@ -232,7 +232,11 @@ pscale insights recommendations dismiss <database> <number> --reason "not applic
 
 Only run it after approval, with the exact recommendation number and reason.
 
-Insights Agent commands need careful gating:
+Starting an Insights Agent run and sending feedback are Class C actions.
+Before each run, show the target and inputs, explain that the organization
+will be billed and a PR may open, and wait for explicit approval. Before
+sending feedback, show the run, rating, reason and exact sanitized note and
+wait for separate explicit approval.
 
 - `pscale insights agent runs create` starts an Insights Agent run for up to
   five slow query fingerprints or schema recommendations. Listing and showing

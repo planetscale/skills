@@ -9,15 +9,26 @@ description: Execute approved PlanetScale changes end-to-end without per-step ap
 
 Let an operator who has explicitly accepted the risk hand the whole job to the agent: plan, execute, verify, and report — with live status the entire way — instead of approving each change one by one. This mode removes the per-step approval friction. It does not remove any verification, ordering, rollback, or halt discipline. Autonomy changes who clicks "go", never how carefully the work is done.
 
+## Mandatory confirmations
+
+After an audit, present the report and execution plan. Stop until the operator
+explicitly confirms the specific change IDs and plan. Ask again if the plan
+changes. A pre-audit request or standing authorization cannot waive this step.
+
+Before each Insights Agent run, show the target, inputs, billing notice and
+possible PR creation. Before submitting feedback, show the run, rating, reason
+and exact sanitized text. Wait for explicit confirmation of each action even
+in autonomous mode. Unattended runs must leave these actions as proposals.
+
 ## Activation contract
 
 Autonomous mode activates only when the operator's message contains all three:
 
 1. **Explicit risk acknowledgment.** An unambiguous statement such as "I understand the risk", "I accept the risk", "I know this can affect production". Softer phrasings — "go ahead", "sounds good", "do it" — do NOT activate autonomous mode; they remain per-change approvals under the change-gates skill.
 2. **A named scope.** One of:
-   - Named change IDs ("VIT-1, VIT-3, WEB-1"), or
-   - A named database or org with a change-class ceiling ("everything in the report for storefront-demo"), or
-   - "All recommendations in the report" — valid in this mode only, because the report already names every change.
+   - Named change IDs ("VIT-1, VIT-3, WEB-1").
+   - For work outside an audit, a named database or org with a change-class ceiling.
+   For audit findings, always require the specific change IDs and plan after the report.
 3. **A production statement.** Whether production-affecting (Class D) changes are included. If the operator does not say, ask once; if still unstated, run at `auto-safe` (Class D excluded).
 
 Record the acknowledgment verbatim in the run log before executing anything.
@@ -152,8 +163,8 @@ Maintain an append-only run log for the whole session: timestamp, step ID, comma
 
 ## Interaction with other skills
 
-- `../planetscale-change-gates-and-approval-contract/SKILL.md` — the class definitions and pre/post-execution checklists still apply verbatim; a valid risk acknowledgment substitutes for per-change approval within scope. Class E rules are unchanged.
-- `../planetscale-safe-orchestrator/SKILL.md` — when a valid acknowledgment accompanies the assessment request ("run the audit and fix what you find, I accept the risk"), run the full assessment first, present the report and execution plan, then proceed directly into execution under this skill without stopping for approval.
+- `../planetscale-change-gates-and-approval-contract/SKILL.md` — the class definitions and pre/post-execution checklists still apply verbatim; a valid risk acknowledgment covers only the agreed scope and never overrides the mandatory confirmations above. Class E rules are unchanged.
+- `../planetscale-safe-orchestrator/SKILL.md` — always pause after presenting the report and plan. Wait for confirmation of the specific change IDs and plan before executing.
 - `../planetscale-schema-recommendations-agent-loop/SKILL.md` — in autonomous mode the loop may carry recommendations all the way through branch, deploy request, and deploy, using gated deployments where cutover timing matters and aggressive cutover only when explicitly allowlisted.
 - Branch hygiene must skip deletion-protected branches unless the authorization
   explicitly names toggling deletion protection and then deleting the branch.
@@ -164,6 +175,6 @@ Maintain an append-only run log for the whole session: timestamp, step ID, comma
 
 If the operator asks for full autonomy without the acknowledgment elements, do not negotiate ambiguity. Reply:
 
-"Autonomous mode needs an explicit risk acknowledgment, a named scope, and whether production changes are included. For example: 'I accept the risk — apply all report recommendations to storefront-demo, production included.'"
+"Autonomous mode needs an explicit risk acknowledgment, a named scope, and whether production changes are included. For example: 'I approve the plan for VIT-1 and VIT-3 on storefront-demo and accept the risk, production included.'"
 
 Then wait.

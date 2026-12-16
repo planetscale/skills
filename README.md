@@ -171,8 +171,13 @@ approval, say so explicitly. Three elements are required — an
 unambiguous risk acknowledgment, a named scope, and whether production
 is included:
 
-> I accept the risk — apply all report recommendations to my-db,
+> I approve the plan for VIT-1 and VIT-3 on my-db and accept the risk,
 > production included.
+
+After an audit, review the report and confirm the specific change IDs and
+plan before execution. Starting a billed Insights Agent run or sending run
+feedback also requires explicit approval for each action. These requirements
+apply even with standing authorization.
 
 The agent then plans in dependency order, executes one atomic change at
 a time, verifies each step, streams status the entire way, and halts on

@@ -206,9 +206,6 @@ Allowed by default:
 - Correlate query patterns with code.
 - List and show Insights Agent runs and schedules, and read Insights Agent run
   results.
-- Start a bounded one-shot Insights Agent run for selected slow query
-  fingerprints or schema recommendations, when producing analysis artifacts is
-  within the task scope.
 - File issues.
 - Open pull requests.
 - Create development branches.
@@ -217,9 +214,6 @@ Allowed by default:
 - Draft Traffic Control budget proposals.
 - Draft webhook receiver requirements.
 - Draft Neki topology, managed DDL, and router-group proposals.
-- Submit feedback on completed Insights Agent runs when the operator asked for
-  feedback to be sent; keep notes free of secrets, personal data, customer
-  data, and proprietary code.
 
 Where a PR + deploy-request workflow exists, the default deliverable for a
 schema recommendation is the complete reviewable unit: development branch
@@ -288,6 +282,11 @@ Not allowed by default (the review-gate actions and non-reviewable mutations):
 - Restart a Postgres branch through a switchover path when no replica is
   available.
 - Submit MCP feedback or question payloads to PlanetScale.
+- Start an Insights Agent run (Class C). Show the target and inputs, explain
+  that the organization will be billed and a PR may open, then wait for
+  explicit approval for this run.
+- Submit Insights Agent feedback (Class C). Show the run, rating, reason and
+  exact sanitized note, then wait for explicit approval to send it.
 - Enable, disable, or modify recurring Insights Agent schedules.
 - Accept an Insights Agent branch tuning recommendation; it queues a cluster
   resize, replica count, or parameter change that may require a restart.
@@ -299,8 +298,9 @@ Not allowed by default (the review-gate actions and non-reviewable mutations):
 1. Read open schema recommendations.
 2. Read top Insights regressions.
 3. Correlate with repository code.
-4. Optionally start an Insights Agent run with up to five slow query
-   fingerprints or schema recommendations when deeper analysis is needed.
+4. If deeper analysis is needed, propose an Insights Agent run with up to
+   five fingerprints or recommendations. Start it only after the operator
+   confirms the target, inputs and billing. Skip it on unattended runs.
 5. Generate ranked issues or PRs.
 6. Human reviews.
 7. Human approves any database-affecting action.

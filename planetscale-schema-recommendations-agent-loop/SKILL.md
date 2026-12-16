@@ -147,11 +147,12 @@ When a repository is available:
 
 ## Insights Agent triage
 
-When the recommendation needs more evidence before a code or migration plan,
-start an Insights Agent run through CLI or MCP with the recommendation as one
-of at most five inputs. Reuse existing runs first. Treat the run output as
-supporting analysis; the safe implementation path and approval gate still come
-from this skill.
+Reuse existing runs first. If more evidence is needed, propose an Insights
+Agent run through CLI or MCP with up to five recommendations. Show the
+organization, database, branch and inputs. Explain that the organization
+will be billed and the run may open a PR. Wait for explicit approval of
+this run (Class C). Run results provide evidence only. Applying a
+recommendation still requires the safeguards below.
 
 Do not enable, disable, or change recurring `schema_recommendation` schedules
 without approval.
@@ -203,9 +204,9 @@ the state change in the post-execution report. Never dismiss simply to clear a
 queue before triage.
 
 If a hosted Insights Agent run already attempted the recommendation, include
-its outcome in the triage. When the run was completed but unhelpful, submit
-operator-approved feedback with a bounded reason and no sensitive note content
-instead of starting duplicate work.
+its outcome in the triage. Before submitting feedback (Class C), show the
+run, rating, reason and exact note with sensitive details removed. Wait for
+explicit approval of that payload.
 
 ## Output
 
