@@ -172,6 +172,9 @@ Recommend:
 - Use Insights Agent runs for selected slow query fingerprints or schema
   recommendations that need deeper analysis; require approval before changing
   recurring schedules.
+- Use Insights Agent branch tuning runs (Vitess and Postgres) as sizing and
+  parameter evidence; accepting a recommendation is an approval-gated branch
+  change, and the 7-day analysis window can miss monthly peaks.
 - Use completed Insights Agent run feedback to label unhelpful runs
   (`wrong_diagnosis`, `fix_wont_work`, `too_risky`, `already_known`,
   `doesnt_fit`, or `other`) without sending secrets or customer data in notes.
