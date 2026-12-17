@@ -859,7 +859,8 @@ For Vitess only, record:
 - Sharding/vschema status.
 - VTTablet and MySQL settings visible from the Clusters page or API.
 - Per-shard sizing state: whether enabled, which shards differ from the
-  keyspace default, and why.
+  keyspace default, and why, plus whether Terraform declares them with
+  `shard_cluster_sizes` on `planetscale_vitess_keyspace` (provider v1.23.0+).
 - Whether sharded query patterns use relevant vindexes.
 - Keyspace disk capacity, usage, storage limit, and disk scaling strategy
   (grow automatically, off, or shrink) when available.

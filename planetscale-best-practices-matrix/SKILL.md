@@ -431,6 +431,9 @@ do not present it as a VSchema, key-range, or routing change.
 If Terraform is the customer's source of truth, recommend
 `planetscale_vitess_keyspace` for additional keyspaces or for importing the
 default keyspace to manage cluster size and extra replicas under review.
+With provider v1.23.0 or later, manage approved per-shard sizing exceptions
+with `shard_cluster_sizes` (shard key range to cluster size) on the same
+resource so they are reviewed with `cluster_size` instead of drifting from it.
 
 ### VTTablet and MySQL settings
 
