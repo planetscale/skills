@@ -387,7 +387,11 @@ For Vitess keyspace and sharding safety, review:
 - Whether per-shard sizing is enabled, which shards differ from the keyspace
   default, and the measured CPU, memory, or Metal storage pressure that
   justifies the exception. Enabling per-shard sizing changes VTTablet resource
-  allocation only; it does not change key ranges, VSchema, or routing.
+  allocation only; it does not change key ranges, VSchema, or routing. When
+  Terraform manages the keyspace, check whether `shard_cluster_sizes` on
+  `planetscale_vitess_keyspace` (provider v1.23.0+, a map of shard key ranges
+  to cluster sizes) is the source of truth for those exceptions, and flag
+  dashboard-only per-shard sizes as drift the next apply could undo.
 
 Recommend an agent-safe sharding review only as a proposal. Never reshard,
 create or resize keyspaces (including external keyspaces), change per-shard

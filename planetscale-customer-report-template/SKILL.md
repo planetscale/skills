@@ -229,7 +229,7 @@ For Neki or parameter-managed Postgres:
 - MCP feedback/question tools posture.
 - Insights Agent runs and schedules.
 - CI/agent authentication model, including whether supported runners (Cursor
-  Cloud Agents, GitHub Actions, Depot CI, or Buildkite) use OIDC trusts or
+  Cloud Agents, GitHub Actions, Depot CI, Buildkite, or AWS workloads) use OIDC trusts or
   long-lived service tokens, personal OAuth/MCP clients, and member/session
   revocation runbooks.
 - Organization access controls in scope for automation, such as MFA

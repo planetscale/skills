@@ -96,6 +96,13 @@ token duration. PlanetScale supports this flow for:
   dashboard, then request a Cursor OIDC token and exchange it with the
   PlanetScale API instead of storing a long-lived PlanetScale token in Cursor
   secrets.
+- **AWS** — enable outbound identity federation for the AWS account, grant the
+  IAM role or user `sts:GetWebIdentityToken`, and create an AWS trust
+  (`pscale oidc-trust create --provider aws --issuer-url
+  https://<id>.tokens.sts.global.api.aws`) with a `sub` condition matching the
+  IAM principal ARN. Request the token from a regional STS endpoint (not the
+  legacy global one) with audience `planetscale:<trust-id>` and `ES384` or
+  `RS256` signing, then exchange it with the PlanetScale API.
 
 Use long-lived service tokens only when OIDC is unavailable, and scope them to
 the exact commands needed. Treat any command that prints or creates a new token
