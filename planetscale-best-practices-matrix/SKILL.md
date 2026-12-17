@@ -171,7 +171,8 @@ Recommend:
   `write_insights_agent` only to agents allowed to start/cancel runs or manage
   schedules.
 - Put database targeting and safety rules in `AGENTS.md`.
-- Agents generate PRs/issues/change plans; humans approve database changes.
+- Agents draft PRs, issues, and change plans. Follow the change gates before
+  publishing or making database changes.
 - Propose Insights Agent runs for slow query fingerprints or schema
   recommendations. Show the target and inputs. Explain that the organization
   will be billed and the run may open a PR.

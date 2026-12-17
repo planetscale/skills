@@ -7,9 +7,15 @@ description: Execute approved PlanetScale changes end-to-end without per-step ap
 
 ## Purpose
 
-Let an operator who has explicitly accepted the risk hand the whole job to the agent: plan, execute, verify, and report — with live status the entire way — instead of approving each change one by one. This mode removes the per-step approval friction. It does not remove any verification, ordering, rollback, or halt discipline. Autonomy changes who clicks "go", never how carefully the work is done.
+An operator who explicitly accepts the risk can authorize eligible changes
+within a named scope. Keep mandatory confirmations, live status, execution
+order, verification, rollback, and halt rules in effect throughout the run.
 
 ## Mandatory confirmations
+
+Before each Class B remote action, follow
+`../planetscale-change-gates-and-approval-contract/SKILL.md` and wait for
+explicit confirmation. Unattended runs leave these actions as drafts.
 
 After an audit, present the report and execution plan. Stop until the operator
 explicitly confirms the specific change IDs and plan. Ask again if the plan
@@ -37,7 +43,7 @@ Record the acknowledgment verbatim in the run log before executing anything.
 
 | Level | Unlocks | Requires |
 |---|---|---|
-| `auto-safe` | Class B and C within scope, subject to mandatory confirmations | Risk acknowledgment + scope |
+| `auto-safe` | Class C within scope, subject to mandatory confirmations | Risk acknowledgment + scope |
 | `auto-production` | Adds Class D within scope | Risk acknowledgment + scope + explicit production statement |
 | — | Class E | Never available. No phrasing unlocks it. |
 
@@ -51,8 +57,7 @@ Class E operations (dropping production databases/tables, disabling all safety m
 
 ### Standing authorization (scheduled automation)
 
-Standing authorization cannot approve audit findings, Insights Agent runs
-or run feedback. Leave those decisions to the operator.
+Standing authorization cannot waive any mandatory confirmation above.
 
 Interactive acknowledgment is single-run. Scheduled agents (cron, Cursor
 Automations, webhook-triggered runs) instead operate under a **standing
@@ -62,11 +67,10 @@ containing:
 
 - Automation name and owner.
 - Scope: organization, database, branches.
-- Class ceiling: B, C, or D. Class E is not authorizable.
+- Class ceiling: B, C, or D. A Class B ceiling permits drafts only. Class E is never authorized.
 - Operation allowlist, stated as bounded operations, not intents.
-  Valid: "open deploy requests for additive DDL from open schema
-  recommendations; deploy with revert window; additive only (ADD INDEX,
-  ADD COLUMN NULL)". Invalid: "keep the schema optimized".
+  Valid: "deploy approved additive changes (ADD INDEX, ADD COLUMN NULL)
+  with a revert window". Invalid: "keep the schema optimized".
 - Credential, billing, organization/team, backup-protection, branch-restore,
   and switchover operations must be named explicitly; a general database
   maintenance allowlist does not include them.
@@ -84,9 +88,9 @@ Per-run rules for standing authorization:
 - All halt conditions apply unchanged. A halted scheduled run does not
   self-resume; it reports and waits for the owner.
 - Status streams to a configured delivery channel (webhook, Slack,
-  issue tracker) since no operator is watching an interactive session.
-  A scheduled run with no delivery channel must not execute mutations —
-  status with no reader is not status.
+  issue tracker). A status channel does not authorize posting incident notes
+  or filing tickets. If status delivery requires a pending Class B action
+  or no delivery channel is available, run in report-only mode.
 - The run log is persisted per run and referenced in the delivery
   channel message.
 

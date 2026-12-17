@@ -11,7 +11,10 @@ Prevent accidental or autonomous PlanetScale changes that can affect availabilit
 
 ## Scope
 
-These classes, approval requirements, and checklists govern PlanetScale changes only: databases, branches, roles, webhooks, Traffic Control, backups, network access, credentials, and repository edits that apply PlanetScale recommendations. Other work in the same task, such as CI, application code, or documentation, follows the repository's own rules and the operator's instructions, not this skill.
+These rules cover PlanetScale operations and the external actions they
+trigger, including repository changes, tickets, and incident messages.
+Unrelated CI, application code, and documentation follow the repository's
+rules and the operator's instructions.
 
 ## Operation classes
 
@@ -57,36 +60,40 @@ Allowed without approval:
   SQL and tag values as potentially sensitive report material.
 - Produce reports and proposed change sets.
 
-### Class B: state-creating proposals
+### Class B: remote writes and outbound actions
 
-Outside an audit, these proposals are allowed by default unless the operator
-requires strict no-mutation mode. After an audit, wait for the operator to
-confirm the specific change IDs and plan before acting on findings, including
-opening a PR.
+You can draft SQL, a PR description, or an incident note locally. Before
+each action below, show the exact target, command or API call, and payload
+with secrets redacted. Wait for explicit confirmation of that action.
+If any of those details change, ask again.
+
+Confirm each action even outside an audit or after approval of an audit
+plan. In read-only or unattended runs, return the draft and proposed steps
+without executing them.
 
 - Creating a query-pattern report through an API POST, even if the result is read-only telemetry.
 - Canceling a bounded one-shot Insights Agent run.
-- Triggering a webhook test event.
-- Creating temporary local branches or files.
-- Opening PRs or issues in external tools.
+- Sending a webhook test event or posting to an incident channel.
+- Opening or updating PRs, issues, or tickets in external tools.
 - Creating database development branches.
 - Applying DDL or migrations to non-production development branches.
 - Opening deploy requests targeting a branch protected by a review workflow.
-- Running `vdiff` as an import verification step when the target, source, and
-  expected load are understood and no traffic or schema state changes.
 
-Creating database development branches, applying non-production DDL, and opening
-deploy requests are proposals inside an existing review system: nothing reaches
-production until a human merges or deploys. The gate belongs on the merge/deploy
-action (Class C/D). For Vitess deploy requests, any
-schema update after approval automatically dismisses existing approvals and
-removes the deploy request from the deploy queue; treat that as a required
-re-review, not as a still-approved change.
+Approval to open a request does not authorize merging or deploying it
+(Class C/D). If a Vitess schema diff changes after approval, PlanetScale
+dismisses approvals and removes the request from the deploy queue.
+Require fresh review.
 
 Before creating development branches, check current usage against the
 database's development branch limit. Hitting the limit is not permission
 to raise it automatically; produce a smaller proposal batch or recommend
 cleanup.
+
+Outside an audit, unless strict no-mutation mode applies, temporary local
+branches and files require no confirmation. The same applies to read-only
+`vdiff` import verification with known source, target, and expected load
+and no traffic or schema changes. Starting or changing a VDiff job follows
+Class C.
 
 ### Class C: behavior-changing
 
@@ -319,11 +326,12 @@ There is exactly one alternative to per-change approval: the risk-acknowledged
 autonomous mode defined in `../planetscale-autonomous-execution-mode/SKILL.md`. When the
 operator explicitly acknowledges the risk, names a scope, and states whether
 production is included, that acknowledgment substitutes for per-change approval
-of Class B/C (and Class D when production is included) actions **within the
+of Class C (and Class D when production is included) actions **within the
 named scope only**.
 
 Neither standing authorization nor risk acknowledgment can waive these steps:
 
+- Confirm each Class B remote action as described above.
 - Ask for each Insights Agent run and feedback submission as described in Class C.
 - After an audit, show the report and execution plan. Wait for explicit
   approval of the change IDs and plan before applying any changes.

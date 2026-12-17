@@ -157,7 +157,8 @@ Recommend a branch topology:
   to 5,000; if the limit blocks safe proposal work, recommend deleting
   stale development branches or explicitly raising the limit.
 
-Do not create branches without approval.
+Get approval before creating any branch. For development branches, follow
+Class B in `../planetscale-change-gates-and-approval-contract/SKILL.md`.
 
 ### Deletion protection
 
@@ -275,9 +276,9 @@ Review active and recent anomalies.
 Recommend:
 
 - Subscribe `branch.anomaly` webhooks to the team’s alerting or automation system.
-- Route anomaly payloads to a triage workflow that opens an issue or agent task.
+- Route anomaly payloads to a triage workflow that drafts an issue or agent task.
 - Correlate anomalies with deploy requests, application deploys, and query tags.
-- Do not automatically apply schema or code changes from anomaly events; generate a proposal or PR only.
+- Do not automatically apply schema or code changes from anomaly events; draft a proposal or PR.
 
 ### Schema recommendations
 
@@ -298,7 +299,7 @@ For each recommendation, capture:
 Recommend implementation path:
 
 - Convert the recommendation into an application migration or PlanetScale branch schema change.
-- Open a deploy request.
+- Confirm the proposed deploy request with the operator before opening it.
 - Review generated DDL and shard impact.
 - Benchmark or validate on a branch.
 - Deploy with safe migrations.
@@ -650,8 +651,7 @@ Recommended destinations:
   partial table failures from failures that require a new deploy request.
 - Owner alerts for Insights Agent run failures.
 - Agent intake queue for schema recommendations, anomalies, backup failures,
-  and completed Insights Agent runs, with PR-only or report-only output by
-  default.
+  and completed Insights Agent runs, with local PR drafts or reports by default.
 
 ## Output
 

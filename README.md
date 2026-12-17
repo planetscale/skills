@@ -24,7 +24,7 @@ agent-specific: no plugins, no custom tools, no proprietary rendering.
   safety mechanisms: development branches, pull requests, deploy requests
   with revert windows, warn-before-enforce Traffic Control budgets.
 - **Automate** — scheduled agent loops that sweep recommendations into
-  ready-to-ship PRs, watch for query regressions, and detect posture
+  PR drafts, watch for query regressions, and detect posture
   drift.
 
 ## Setup
@@ -158,16 +158,15 @@ expected effect and rollback steps. Confirm the IDs and plan together.
 The agent executes the approved changes one at a time, verifies each by
 reading state back, and reports.
 
-Outside an audit, work that lives inside a review workflow — development branches, pull
-requests, deploy requests — does not need approval to *prepare*. The
-agent's default deliverable for a schema recommendation is the complete
-reviewable unit: a branch with the DDL applied, a PR with the evidence,
-and an open deploy request. Your action is the merge/deploy decision.
+The agent can draft a migration or pull request locally. Before each
+Class B action, it shows you the target, command or API call, and payload
+and waits for your confirmation. Creating a development branch, adding an
+index there, opening a PR, and opening a deploy request each require
+confirmation, even outside an audit.
 
 ### Full autonomy (opt-in)
 
-If you want the agent to execute the whole plan without per-change
-approval, say so explicitly. Three elements are required — an
+You can authorize eligible changes in advance. Three elements are required — an
 unambiguous risk acknowledgment, a named scope, and whether production
 is included:
 
@@ -175,9 +174,9 @@ is included:
 > production included.
 
 After an audit, review the report and confirm the specific change IDs and
-plan before execution. Starting a billed Insights Agent run or sending run
-feedback also requires explicit approval for each action. These requirements
-apply even with standing authorization.
+plan before execution. Each Class B remote action, billed Insights Agent
+run and submission of run feedback requires separate confirmation,
+even with standing authorization.
 
 The agent follows the confirmed plan, executes one atomic change at
 a time, verifies each step, streams status the entire way, and halts on
@@ -192,13 +191,13 @@ acknowledgment is replaced by a **standing authorization**: a committed
 file naming the owner, scope, allowed operations, numeric bounds, expiry
 date, and a status delivery channel. Details and templates are in
 `planetscale-autonomous-execution-mode/SKILL.md`. Unattended loops leave
-audit findings, Insights Agent starts and run feedback for confirmation.
+Class B remote actions, audit findings, Insights Agent starts and run
+feedback for confirmation.
 Recommended loops (see
 `planetscale-mcp-agent-operating-model/SKILL.md`):
 
-- **Recommendation-to-PR** (daily) — open schema recommendations become
-  ready-to-ship branch + PR + deploy request units. No authorization
-  needed; it only produces proposals.
+- **Recommendation-to-PR** (daily) — draft a migration, PR, and deploy
+  request for each open recommendation. Leave remote actions for review.
 - **Recommendation deployer** (daily) — deploys approved deploy requests
   within authorized bounds. Requires a standing authorization.
 - **Regression watch** (hourly or per-deploy) — diffs query patterns
@@ -214,7 +213,7 @@ Every operation the agent might take is classified before it happens
 | Class | Scope | Default |
 |---|---|---|
 | A | Read-only: list, inspect, report | Runs freely |
-| B | Proposals: dev branches, PRs, deploy requests, restore tests | Runs freely — the review workflow is the gate |
+| B | Remote writes such as dev branches, migrations, PRs, deploy requests and webhook tests | Confirm each action, even in autonomous mode |
 | C | Behavior-changing: safety flags, webhooks, roles, budgets | Approval or scoped authorization. Get explicit approval for each Insights Agent run and each submission of run feedback |
 | D | Production data/availability: deploys, DDL, deletions, credentials | Approval + named target + rollback plan |
 | E | Destructive without recourse: drop production data, disable all safety, expose secrets | Never executed autonomously, under any phrasing |

@@ -13,27 +13,22 @@ description: >-
 
 ## Purpose
 
-Use read-only commands first. The `--force` flag skips CLI prompts.
-It never grants approval. Get explicit confirmation for each billed
-Insights Agent run and each submission of run feedback.
-
-Teach agents how to invoke `pscale` non-interactively. This skill covers **CLI
-conventions only**, including read-only report downloads. Operational workflows
-(inventory, safety review, schema recommendations) use the other skills in this
-repo — start with `../planetscale-safe-orchestrator/SKILL.md` for a full
-assessment.
+Start with read-only commands. This skill covers non-interactive `pscale`
+use, including report downloads. For a full assessment, start with
+`../planetscale-safe-orchestrator/SKILL.md`.
 
 Use `pscale` **0.292.0 or later** for the automation features below:
 `pscale sql`, `pscale agent-guide`, and structured JSON auth onboarding.
 
 ## Safety boundary
 
-CLI automation guidance does not make every `pscale` command safe to run.
-Database, credential, network, billing, and organization mutations still follow
-`../planetscale-change-gates-and-approval-contract/SKILL.md`. In particular,
-`pscale billing payment-method update` opens Stripe Checkout, and payment-method
-show/delete commands expose or change organization billing state; do not run
-them autonomously.
+`--force` skips prompts. It never grants approval. Follow
+`../planetscale-change-gates-and-approval-contract/SKILL.md` for all changes.
+Confirm each Class B remote action, billed Insights Agent run, and
+submission of run feedback separately.
+
+Never run `pscale billing payment-method` commands autonomously. Update
+opens Stripe Checkout. Show and delete expose or change billing state.
 
 ## Two AGENTS.md files (do not confuse them)
 
