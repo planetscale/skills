@@ -186,7 +186,9 @@ Recommend:
   `doesnt_fit`, or `other`) without sending secrets or customer data in notes.
 - For long-lived service tokens used by agents or CI, restrict API use to known
   IPv4 egress addresses/CIDR ranges when that egress is stable. OIDC-minted
-  and OAuth tokens do not support service-token IP restrictions.
+  and OAuth tokens do not support service-token IP restrictions. IP-restricted
+  tokens work with hosted MCP; list the MCP client's addresses, not the MCP
+  server egress IPs.
 - Use service-token last-used IP, location, and network-operator metadata to
   review automation credential usage without exposing token secrets.
 - Document the access revocation path for lost devices, departing members,
@@ -195,6 +197,8 @@ Recommend:
 - Review installed OAuth applications for MCP clients and other third-party
   apps with organization access. In the dashboard, dynamically registered
   apps are hidden by default; include them by clearing `Hide DCR apps`.
+  MCP clients using Client ID Metadata Documents (for example Claude, Claude
+  Code, and Codex) do not dynamically register, so review them as well.
   Revoke stale or over-scoped app access only as an approved change.
 - MCP feedback/question tools submit context to PlanetScale; use them only when
   the operator approves the exact feedback or question to send.

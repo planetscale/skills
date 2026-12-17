@@ -59,6 +59,12 @@ the MCP server and agent loop actually needed: `read_insights_agent` is enough
 to list and show Insights Agent runs, while starting, canceling, or changing
 Insights Agent schedules needs `write_insights_agent`.
 
+IP-restricted service tokens work with the hosted MCP server at
+`mcp.pscale.dev`. The token's IP restrictions are checked against the MCP
+client's address, not the MCP server's egress IPs, so list the addresses the
+client connects from. Prefer IP restrictions for long-lived MCP service tokens
+when the client's egress is stable.
+
 Do not put service token values in `AGENTS.md`, skill output, issue text, PR
 descriptions, or logs. Project instructions may name the intended auth method,
 required scopes, secret-manager location, and rotation owner, but must not
@@ -86,7 +92,11 @@ people authorized each app, when it was last authorized, and the permissions
 the app currently has on organizations, databases, and branches.
 
 Dynamically registered apps, including MCP clients, are hidden by default in
-that view. Clear `Hide DCR apps` when inventorying MCP access. Revoking access
+that view. Clear `Hide DCR apps` when inventorying MCP access. MCP clients that
+support Client ID Metadata Documents (including Claude, Claude Code, and Codex)
+now connect with a metadata document URL as their client ID instead of
+dynamic client registration, while other clients still use DCR; review both
+kinds and do not assume the DCR filter alone covers every MCP client. Revoking access
 removes the app from that organization only; it does not affect other
 organizations and users can authorize the app again through its normal flow.
 Treat revocation as an approved change, not a default assessment action.
