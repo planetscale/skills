@@ -161,7 +161,8 @@ Recommend:
 - Treat raw Postgres log lines as sensitive operational evidence; summarize
   findings in reports.
 - Prefer OIDC trusts for CI or agent workflows that support OIDC, including
-  GitHub Actions, Depot CI, and Buildkite, so they receive short-lived service
+  GitHub Actions, Depot CI, Buildkite, and AWS workloads (STS web identity
+  tokens scoped to an IAM principal ARN), so they receive short-lived service
   tokens when calling the API or `pscale` instead of storing long-lived
   PlanetScale credentials or service token secrets in CI.
 - Use Cursor OIDC trusts for Cursor Cloud Agents instead of storing

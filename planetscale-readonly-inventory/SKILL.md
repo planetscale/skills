@@ -654,7 +654,7 @@ Record:
   the header value.
 - Whether webhook handling is idempotent and asynchronous.
 - CI/agent API authentication model: OIDC trust usage (for example GitHub
-  Actions, Depot CI, Buildkite, or Cursor Cloud Agent trusts); long-lived
+  Actions, Depot CI, Buildkite, Cursor Cloud Agent, or AWS trusts); long-lived
   service tokens; personal OAuth/MCP clients; and the documented revocation
   path for member access.
 

@@ -151,7 +151,7 @@ targeting section to `AGENTS.md` or equivalent project instructions:
 - Agent identity and whether it uses a predefined or custom organization role.
 - Which identity agents and CI use: personal OAuth/MCP client, organization
   service token, or OIDC trust. Prefer OIDC short-lived service tokens for
-  GitHub Actions, Depot CI, and Buildkite pipelines.
+  GitHub Actions, Depot CI, Buildkite pipelines, and AWS workloads.
 - Whether agents may use MCP insights-only or full MCP.
 - MCP authentication model for this project: OAuth for interactive use, or a
   service token for approved headless/CI use.
