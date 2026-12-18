@@ -119,8 +119,8 @@ Always requires explicit approval:
 - Move Traffic Control budget to enforce mode.
 - Create/update/delete webhook, including changing its destination,
   subscribed events, secret, or Authorization header.
-- Submit MCP feedback or questions to PlanetScale when the payload includes
-  organization, database, user, tool, customer, or assessment context.
+- Call `submit_mcp_feedback` or `ask_documentation_question`. Show the exact
+  text and context and wait for approval of each submission, regardless of content.
 - Change organization MCP query access.
 - Enable raw query collection.
 - Enable, disable, or change recurring Insights Agent schedules, including
@@ -322,19 +322,35 @@ Invalid approvals:
 
 ## Autonomous execution exception
 
-There is exactly one alternative to per-change approval: the risk-acknowledged
-autonomous mode defined in `../planetscale-autonomous-execution-mode/SKILL.md`. When the
-operator explicitly acknowledges the risk, names a scope, and states whether
-production is included, that acknowledgment substitutes for per-change approval
-of Class C (and Class D when production is included) actions **within the
-named scope only**.
+In `../planetscale-autonomous-execution-mode/SKILL.md`, a risk acknowledgment
+and named scope allow eligible Class C steps to run under an approved
+plan. Class D also requires explicit production authorization. Class E
+remains prohibited.
 
-Neither standing authorization nor risk acknowledgment can waive these steps:
+Before any mutation, present the concrete execution plan and wait for
+explicit approval, including outside an audit. After an audit, present
+the report and confirm the change IDs with the plan. Get fresh approval
+if the plan changes.
 
-- Confirm each Class B remote action as described above.
-- Ask for each Insights Agent run and feedback submission as described in Class C.
-- After an audit, show the report and execution plan. Wait for explicit
-  approval of the change IDs and plan before applying any changes.
+Before each action below, show the target, exact command or API call,
+parameters, payload with secrets redacted, and any billing impact. Wait
+for separate explicit confirmation of that action. Ask again if the
+details change. Plan approval, risk acknowledgment and standing
+authorization cannot replace these confirmations.
+
+- Each Class B remote write or outbound action.
+- Each Insights Agent run and each submission of run feedback.
+- Creating, updating or deleting a webhook.
+- Enabling, disabling or changing a recurring Insights Agent schedule.
+- Every `submit_mcp_feedback` and `ask_documentation_question` call,
+  even without customer or organization context.
+- Billing or payment method changes, including deleting the card on file.
+- OIDC or SSO changes and credential changes, including token creation,
+  rotation, permission changes and revocation.
+- Each `pscale` command using `--force`. Never execute Class E actions.
+
+If the operator cannot confirm, leave the action and dependent steps
+pending. These rules also apply to retries and rollbacks.
 
 Everything else in this skill still applies in autonomous mode:
 
@@ -358,7 +374,7 @@ Before any Class C or D action, produce:
 - Validation plan.
 - Monitoring plan.
 
-Then stop for approval.
+Include this checklist in the plan. Wait for the applicable approvals above.
 
 ## Required post-execution report
 

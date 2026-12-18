@@ -173,10 +173,12 @@ is included:
 > I approve the plan for VIT-1 and VIT-3 on my-db and accept the risk,
 > production included.
 
-After an audit, review the report and confirm the specific change IDs and
-plan before execution. Each Class B remote action, billed Insights Agent
-run and submission of run feedback requires separate confirmation,
-even with standing authorization.
+Review and approve the concrete plan before any changes, even outside
+an audit. After an audit, confirm the change IDs with the plan. The
+agent still asks separately before each Class B action, Insights Agent
+run or schedule change, feedback submission, MCP question, webhook
+change, billing or identity change, credential change or `pscale`
+command with `--force`.
 
 The agent follows the confirmed plan, executes one atomic change at
 a time, verifies each step, streams status the entire way, and halts on
@@ -190,16 +192,17 @@ For unattended runs (cron, CI, agent schedulers), interactive
 acknowledgment is replaced by a **standing authorization**: a committed
 file naming the owner, scope, allowed operations, numeric bounds, expiry
 date, and a status delivery channel. Details and templates are in
-`planetscale-autonomous-execution-mode/SKILL.md`. Unattended loops leave
-Class B remote actions, audit findings, Insights Agent starts and run
-feedback for confirmation.
+`planetscale-autonomous-execution-mode/SKILL.md`. Without approval of
+the plan for this run, the agent only inspects and drafts. It leaves
+steps that require separate confirmation pending while unattended.
+
 Recommended loops (see
 `planetscale-mcp-agent-operating-model/SKILL.md`):
 
 - **Recommendation-to-PR** (daily) — draft a migration, PR, and deploy
   request for each open recommendation. Leave remote actions for review.
-- **Recommendation deployer** (daily) — deploys approved deploy requests
-  within authorized bounds. Requires a standing authorization.
+- **Recommendation deployer** (daily) — prepares a plan for eligible deploy
+  requests. Deployment requires both plan approval and standing authorization.
 - **Regression watch** (hourly or per-deploy) — diffs query patterns
   against a baseline and reports regressions with the responsible deploy.
 - **Posture drift check** (daily) — reports changes to safety flags,
@@ -214,7 +217,7 @@ Every operation the agent might take is classified before it happens
 |---|---|---|
 | A | Read-only: list, inspect, report | Runs freely |
 | B | Remote writes such as dev branches, migrations, PRs, deploy requests and webhook tests | Confirm each action, even in autonomous mode |
-| C | Behavior-changing: safety flags, webhooks, roles, budgets | Approval or scoped authorization. Get explicit approval for each Insights Agent run and each submission of run feedback |
+| C | Behavior-changing: safety flags, webhooks, roles, budgets | Approved plan and separate confirmation for sensitive actions |
 | D | Production data/availability: deploys, DDL, deletions, credentials | Approval + named target + rollback plan |
 | E | Destructive without recourse: drop production data, disable all safety, expose secrets | Never executed autonomously, under any phrasing |
 

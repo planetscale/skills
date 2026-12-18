@@ -9,8 +9,8 @@ description: Configure safe agent behavior around PlanetScale MCP, Insights, sch
 
 Use read-only telemetry and avoid autonomous production changes.
 Get explicit approval for each billed Insights Agent run and each run
-feedback submission. After an audit, wait for confirmation of the change IDs
-and plan before making changes.
+feedback submission. Before any mutation, wait for approval of the concrete
+plan. After an audit, include the report and confirm the change IDs.
 
 ## Default MCP choice
 
@@ -109,11 +109,11 @@ questions to the PlanetScale team. Treat these as external communication tools,
 not read-only evidence collection: each submission can include the tool,
 organization, database, PlanetScale user ID, and email address.
 
-Do not call these tools from scheduled loops or routine assessments by default.
-Use them only when the operator explicitly asks to send feedback or ask
-PlanetScale a question, or after approval of the exact text and context to
-submit. If an MCP gap blocks the assessment, record it in the run log and report
-the missing evidence; do not submit it automatically.
+Before every call, show the tool, destination, exact text and any attached
+context. Wait for explicit confirmation of that submission, even for a
+generic question. A request to send feedback or approval of a plan alone
+is insufficient. If the operator is unavailable, save a local draft.
+Record missing evidence in the run log.
 
 ## Hosted MCP egress
 
@@ -371,7 +371,10 @@ Return local drafts and reports only. Never publish or mutate remote state.
 ### Tier 2 — execute the review-gate action (standing authorization required)
 
 Re-read the authorization at run start and use the configured status channel.
-Leave Class B writes as drafts even when the allowlist includes them.
+Show the concrete plan and wait for explicit approval before any mutation.
+Without it, report findings and leave the plan pending. Neither the allowlist
+nor PR approval replaces plan approval. While unattended, leave Class B
+writes and other actions requiring separate confirmation pending.
 
 - **Recommendation deployer** (daily): deploy existing
   deploy requests that match the allowlist — typically "additive DDL,
@@ -383,9 +386,8 @@ Leave Class B writes as drafts even when the allowlist includes them.
   DDL deploys autonomously only when the authorization states a
   runtime-verifiable bound (e.g. "drop only indexes with zero reads in 30
   days, confirmed via Insights at run time"). Where the org requires PR
-  approval before deploy, an approved PR satisfies the review gate and the
-  authorization covers only the mechanical deploy. Before deploying or
-  queueing, confirm the deploy request still has approval for the current
+  approval, check it in addition to operator approval of the plan. Before
+  deploying or queueing, confirm the deploy request still has approval for the current
   schema diff; a planetscale-bot "changes since approval" comment or a
   missing queue position means the request needs fresh review. Do not use
   the Vitess parallel deploy lane unless the standing authorization
@@ -403,15 +405,12 @@ Leave Class B writes as drafts even when the allowlist includes them.
   budgets for newly identified expensive slices matching the allowlist;
   report warn counts on existing budgets. Enforce mode is never entered
   autonomously unless the authorization names the specific budget.
-- **Credential expiry enforcement** (daily): delete or flag passwords and
-  service tokens past the authorized max age, using last-used IP, location,
-  and network-operator metadata as review evidence where available. Delete
-  only where the authorization lists the affected roles or service tokens
-  and a rotation runbook exists. New service tokens require a TTL; existing
-  no-expiration service tokens keep working until edited, then must receive
-  a TTL. Treat `pscale password update` as metadata/IP allowlist
-  maintenance, not rotation, but still require it to be listed in the
-  authorization.
+- **Credential expiry review** (daily): flag expired passwords and service
+  tokens using last-used IP, location and network-operator metadata where
+  available. Delete only when the authorization names the affected role or
+  token and a rotation runbook exists. Require separate confirmation for
+  each deletion, rotation and metadata or IP allowlist change. New service tokens require a TTL. Existing tokens
+  without expiration must receive a TTL when edited.
 
 ### Loop anti-patterns
 
@@ -525,8 +524,7 @@ Return:
 - Disallowed work.
 - Proposed agent loops.
 - Approval gates.
-- Whether MCP feedback/question tools are allowed, and the approval required
-  before sending any payload.
+- Which MCP feedback or question tools are available and what each would send for approval.
 
 End with:
 

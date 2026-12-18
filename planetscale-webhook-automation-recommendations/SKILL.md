@@ -7,14 +7,17 @@ description: Recommend webhook subscriptions and safe automation patterns for Pl
 
 ## Purpose
 
-Review and recommend PlanetScale webhooks that notify humans and trigger safe automation. Do not create or update webhooks without approval.
+Review and recommend PlanetScale webhooks. Before creating, updating or
+deleting each webhook, show the target and exact request with secrets
+redacted. Wait for separate explicit confirmation, even in autonomous mode.
 
 ## Webhook design principle
 
 A webhook triggers investigation. It does not grant permission to act.
 Before each remote action, follow
 `../planetscale-change-gates-and-approval-contract/SKILL.md`.
-When no operator can confirm a Class B action, leave it as a local draft.
+Wait for approval of the concrete plan before any mutation. Leave Class B
+actions and sensitive changes as drafts when no operator can confirm them.
 
 Webhook receivers can use two complementary protections: PlanetScale
 signature verification proves the event came from PlanetScale, and an
@@ -116,10 +119,10 @@ Agents can summarize the evidence and draft a fix, PR, ticket, or incident
 note. Follow Class B before publishing anything, creating a development
 branch, applying a migration there, or opening a deploy request.
 
-Agent output must not cross the review gate on its own: no production
-deploys, PR merges, Traffic Control enforcement, credential rotation, or
-network changes — those require human action or a standing authorization
-per `../planetscale-autonomous-execution-mode/SKILL.md`.
+Keep production deploys, PR merges, Traffic Control enforcement and
+network changes behind their review gates. Credential rotation always
+requires separate confirmation. Standing authorization alone cannot
+approve these actions. See `../planetscale-autonomous-execution-mode/SKILL.md`.
 
 ## Webhook receiver requirements
 
@@ -177,9 +180,7 @@ For Vitess:
 3. Apply the DDL to a development branch.
 4. Open a pull request with fingerprint, metrics, and expected effect.
 5. Open the deploy request and link it to the PR.
-6. Deploy on human approval, or autonomously under a standing
-   authorization that allowlists this deploy class
-   (`../planetscale-autonomous-execution-mode/SKILL.md`).
+6. Deploy only within the approved plan and after all required reviews.
 
 For Postgres:
 
@@ -201,8 +202,7 @@ For Neki:
    implications before proposing the workflow.
 5. Open a PR or issue with the migration or managed DDL runbook.
 6. Create, complete, cancel, clean up, or retry production managed DDL workflows
-   only on explicit approval or under a standing authorization that names this
-   class.
+   only within the approved plan and after all required reviews.
 
 ### Deploy request lifecycle flow for Vitess
 

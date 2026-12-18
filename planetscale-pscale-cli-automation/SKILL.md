@@ -22,7 +22,8 @@ Use `pscale` **0.292.0 or later** for the automation features below:
 
 ## Safety boundary
 
-`--force` skips prompts. It never grants approval. Follow
+For each `pscale` command with `--force`, show the exact command and target.
+Wait for separate explicit approval. Never force Class E actions. Follow
 `../planetscale-change-gates-and-approval-contract/SKILL.md` for all changes.
 Confirm each Class B remote action, billed Insights Agent run, and
 submission of run feedback separately.
@@ -30,15 +31,12 @@ submission of run feedback separately.
 Never run `pscale billing payment-method` commands autonomously. Update
 opens Stripe Checkout. Show and delete expose or change billing state.
 
-## Two AGENTS.md files (do not confuse them)
+## Agent guides
 
-| Document | Where | Purpose |
-|----------|-------|---------|
-| **CLI agent guide** | Shipped with `pscale` (`AGENTS.md` in the CLI repo, or `pscale agent-guide`) | How to call `pscale`: auth, `--format json`, flag placement, `pscale sql` |
-| **Project agent guide** | Your application repository's `AGENTS.md` | Which org, database, branch, engine, prod branch, MCP scope, approval rules |
-
-Do not edit project `AGENTS.md` without operator approval (see
-`../planetscale-mcp-agent-operating-model/SKILL.md`).
+Use `pscale agent-guide` (the CLI repo's `AGENTS.md`) for auth, flags and
+SQL. Use the application repo's `AGENTS.md` for org, database, branch,
+engine, production targets, MCP scope and approvals. Get operator approval
+before editing it (see `../planetscale-mcp-agent-operating-model/SKILL.md`).
 
 ## Bootstrap (always start here)
 
@@ -139,10 +137,8 @@ approval.
 - `pscale sql` blocks destructive statements (`DELETE`, `DROP`, `TRUNCATE`) by
   default. Re-run with `--force` only after explicit approval of the exact
   statement and target.
-- **`--force`** is per subcommand only (e.g. `database delete … --force`, `pscale
-  sql … --force`). There is no global `--force` or `PSCALE_FORCE`.
-- **`--format json` alone never skips confirmations** — add `--force` on the
-  destructive subcommand after explicit user approval.
+- `--format json` never skips confirmation. Only use `--force` on the
+  approved subcommand. No global `--force` or `PSCALE_FORCE` exists.
 - A failed delete may be an intentional safety signal from deletion protection.
   Do not disable protection or retry with a destructive workflow unless the
   operator explicitly approved that target and action.
@@ -259,7 +255,7 @@ wait for separate explicit approval.
   `write_insights_agent`.
 - `pscale insights agent schedules update` enables, disables, or changes the
   recurring `slow_query` or `schema_recommendation` Insights Agent schedule.
-  Treat schedule changes as automation mutations. Branch tuning runs
+  Confirm each schedule change with its billing impact. Branch tuning runs
   (cluster size, replica count, and parameter recommendations for Vitess and
   Postgres) are also available through the CLI; verify the exact run-type
   value in `pscale insights agent --help` rather than guessing it, and gate
@@ -817,9 +813,7 @@ logs, PRs, issues, or chat unless that destination is explicitly approved.
 
 `pscale branch update <database> <branch> --new-name <name>
 --deletion-protected --org <org>` changes branch settings; only flags passed are
-sent. Like any credential, payment-method, branch restore, switchover start,
-backup, role, network, Traffic Control, deploy, or schema mutation, it must be
-handled under `../planetscale-change-gates-and-approval-contract/SKILL.md`.
+sent. Get approval under `../planetscale-change-gates-and-approval-contract/SKILL.md`.
 
 ## MCP vs CLI
 
@@ -835,7 +829,8 @@ handled under `../planetscale-change-gates-and-approval-contract/SKILL.md`.
 
 ## When this skill is not enough
 
-Install the full PlanetScale skills pack (if not already):
+If the PlanetScale skills pack is missing, show this command and wait for
+explicit approval before installing it.
 
 ```sh
 git clone https://github.com/planetscale/skills.git && cd skills && script/setup
@@ -844,14 +839,5 @@ git clone https://github.com/planetscale/skills.git && cd skills && script/setup
 Then run sub-skills or `../planetscale-safe-orchestrator/SKILL.md` for database operations
 beyond basic CLI invocation.
 
-## Current conventions source of truth
-
-Prefer live output over memorized flag syntax:
-
-```bash
-pscale agent-guide --format json
-```
-
-The embedded `guide` field contains the full CLI agent guide shipped with your
-`pscale` binary. Use `pscale <subcommand> --help` for exact flags on the
-installed CLI.
+Use the bootstrap command's `guide` field and `pscale <subcommand> --help`
+for the installed version's exact flags.
