@@ -167,6 +167,8 @@ Recommend:
   PlanetScale credentials or service token secrets in CI.
 - Use Cursor OIDC trusts for Cursor Cloud Agents instead of storing
   long-lived PlanetScale tokens in Cursor secrets when that path is available.
+- Grant `read_oidc_trusts` for OIDC trust inventory; grant `write_oidc_trusts`
+  only to service tokens approved to manage CI/agent authentication.
 - Grant `read_insights_agent` for inventory and review; grant
   `write_insights_agent` only to agents allowed to start/cancel runs or manage
   schedules.
@@ -599,6 +601,15 @@ Recommend when application-critical transactions can touch more than one shard.
 Neki cross-shard transactions do not provide atomic commit across all shards;
 prefer transaction flows that include shard-key predicates and remain local to
 one shard.
+
+### Neki imports
+
+Recommend online import with an external shard for production Postgres
+databases moving to Neki: Neki routes queries to the source while a MoveTables
+workflow copies and streams data, then switches traffic. Enable reverse
+replication so traffic can be switched back until the import is completed. Use
+offline dump and restore only for small or test databases that can stop writes.
+See `../planetscale-neki-safety-review/SKILL.md` for prerequisites and gates.
 
 ### Managed DDL workflow
 

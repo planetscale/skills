@@ -156,7 +156,9 @@ Always requires explicit approval:
   CIDR/IP restrictions.
 - Create/update/delete OIDC providers or OIDC trusts (trust policies) for
   CI/API authentication, or change their conditions, token TTL, or access
-  grants.
+  grants, including through a service token holding `write_oidc_trusts`.
+  Granting `write_oidc_trusts` to a service token is itself a credential
+  change requiring approval.
 - Revoke personal sessions, member tokens, CLI logins, existing OAuth/MCP
   client authorizations, or an installed OAuth/MCP application's access to an
   organization.
@@ -210,7 +212,8 @@ Always requires explicit approval:
 - Create, complete, cancel, clean up, or retry Neki managed DDL workflows.
 - Change Neki router groups, configuration profiles, data topology, reference
   table bindings, global secondary indexes, shard count, table placement, or
-  resharding workflows.
+  resharding workflows; add or delete Neki external shards, or create, switch,
+  reverse, or complete import (MoveTables) workflows.
 - Create, update, resize, or delete external keyspaces on non-production
   branches.
 - Create, start, stop, complete, cancel, or reverse Vitess MoveTables or
