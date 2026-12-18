@@ -128,8 +128,8 @@ the first mutation in every run:
    - Instant Vitess deployments have no schema revert window, so do not present
      deploy-request revert as their rollback plan.
    - If a Vitess deploy request partially failed, inspect the failed tables and
-     retry only those tables when that retry step is inside the acknowledged
-     scope.
+     retry only those tables if the approved plan includes that recovery
+     step.
    - Do not opt a deploy request into aggressive cutover unless the standing
      authorization or execution plan names that cutover behavior; when
      aggressive cutover is needed for one migration, prefer the
@@ -171,7 +171,7 @@ Stop-the-line rules. When any of these fires, finish or safely abort the current
 3. **An anomaly begins firing on a target database mid-run** → pause the run, report the anomaly, wait for the operator.
 4. **State drift on a production target** (someone else changed it mid-run) → halt the run.
 5. **Scope pressure** — anything needed that is outside the acknowledged scope → do not do it; report it.
-6. **Error on a destructive step** → never auto-retry. Retries are permitted only for idempotent reads and transient network failures on non-destructive calls. A Vitess partially failed deploy-request retry is allowed only as an explicit, pre-staged recovery step within the approval or standing authorization; otherwise halt and report the failed tables.
+6. **Error on a destructive step** → never auto-retry. Retries are permitted only for idempotent reads and transient network failures on non-destructive calls. For a partially failed Vitess deploy request, retry only if the operator approved that recovery step in the plan. Otherwise halt and report the failed tables.
 7. **Deletion protection blocks a destructive step** → halt that step. Do not disable protection unless the authorization explicitly names that target and action.
 
 After a halt: report state of every step (done / rolled back / blocked / not started), current database state, and what re-acknowledgment would be needed to resume. Never resume a halted run on the original acknowledgment.

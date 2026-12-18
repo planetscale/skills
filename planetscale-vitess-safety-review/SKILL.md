@@ -106,9 +106,8 @@ Recommend:
   details first, then use the dashboard retry action or
   `pscale deploy-request retry <database> <number>` to restart migration only
   for failed tables. Tables that are already healthy keep their existing
-  progress. Treat retrying a production deploy request as a production DDL
-  recovery action requiring the same approval or standing authorization as the
-  original deploy.
+  progress. A production retry requires production DDL approval and must
+  be in the explicitly confirmed recovery plan.
 
 ### Keyspace tablet throttler
 

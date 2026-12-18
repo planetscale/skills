@@ -268,16 +268,16 @@ wait for separate explicit approval.
 
 ### Query Insights report downloads
 
-For an offline or shareable Query Insights query-pattern report, use:
+This command creates a remote report (Class B). Skip it during read-only
+work. Show the exact command with its target and path and wait for
+separate confirmation before each download.
 
 ```bash
 pscale branch query-patterns download <database> <branch> --org <org> --output <path>
 ```
 
-The command works for Postgres and Vitess branches, creates the report, waits for
-generation, and saves the CSV locally. Prefer an explicit `--output` path in
-automation so downstream steps read a known artifact. Treat the CSV as generated
-report evidence; use MCP/API Insights surfaces for live query-pattern telemetry.
+On Postgres and Vitess, the CLI waits for generation and saves the CSV
+locally. Use Insights for live telemetry.
 
 `pscale branch query-patterns list <database> <branch> --org <org>` and
 `pscale branch query-patterns show <database> <branch> <report-id> --org <org>`
@@ -566,10 +566,8 @@ Deploy requests that partially fail can retry only the failed tables:
 pscale deploy-request retry <database> <number> --org <org> --format json
 ```
 
-Use this after inspecting the failed tables and error details. It is a schema
-deployment recovery action, not a generic transient retry; for production deploy
-requests it requires the same approval or standing authorization as applying
-production DDL.
+Inspect the failed tables and errors first. Retry only as part of the
+explicitly approved recovery plan. Production DDL approvals still apply.
 
 Other deploy request mutations that require approval:
 

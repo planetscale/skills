@@ -71,8 +71,9 @@ Confirm each action even outside an audit or after approval of an audit
 plan. In read-only or unattended runs, return the draft and proposed steps
 without executing them.
 
-- Creating a query-pattern report through an API POST, even if the result is read-only telemetry.
-- Canceling a bounded one-shot Insights Agent run.
+- Creating a query-pattern report via API POST, including through
+  `pscale branch query-patterns download`. Show the output path for a CSV.
+- Canceling an Insights Agent run. Identify the exact run.
 - Sending a webhook test event or posting to an incident channel.
 - Opening or updating PRs, issues, or tickets in external tools.
 - Creating database development branches.
@@ -308,7 +309,8 @@ A valid approval must include:
 - Change ID.
 - Target organization/database/branch/member, as applicable.
 - Whether production is affected.
-- Permission to execute the exact action.
+- Permission for the exact command or API call, its parameters and payload
+  with secrets redacted, and any billing impact.
 - For a Vitess deploy request, approval of the current schema diff. If the
   schema diff changes after approval, PlanetScale dismisses the approval and
   the deploy request must be reviewed and queued again.

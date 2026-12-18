@@ -68,9 +68,9 @@ Recommend for every production database:
   noise with the same Insights query-search syntax so the report stays
   aligned with the queries operators intend to review.
 - Use anomalies as alert and automation inputs.
-- For audits, handoffs, or offline analysis, download Query Insights
-  query-pattern reports with `pscale branch query-patterns download` for
-  Postgres or Vitess and keep the CSV with the assessment evidence.
+- For audits, use live Insights or existing report metadata. On Postgres
+  and Vitess, `pscale branch query-patterns download` creates a remote
+  report. Leave it pending until the operator confirms that Class B action.
 
 ### Branch metrics
 

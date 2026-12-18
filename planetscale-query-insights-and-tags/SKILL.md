@@ -195,15 +195,15 @@ reports, and avoid copying literal SQL or tag values that may contain secrets,
 PII, tenant identifiers, access tokens, or other customer data unless the
 operator explicitly approved that disclosure path.
 
-Generated query-pattern reports are managed separately from live Insights:
-`pscale branch query-patterns list/show` inspect report artifacts, while
-`pscale branch query-patterns delete` removes a report and requires approval.
-When a workflow needs an offline or shareable report artifact instead of live
-telemetry, download a Query Insights query-pattern report with
-`pscale branch query-patterns download <database> <branch> --org <org> --output <path>`.
-The command works for Postgres and Vitess branches and saves a CSV after report
-generation completes. Use the CSV as report evidence; use the live Insights API
-or MCP surfaces for current investigation loops.
+Use live Insights for current telemetry. Inspect existing report metadata
+with `pscale branch query-patterns list/show`. Deleting a report requires
+approval.
+
+On Postgres and Vitess, `pscale branch query-patterns download` creates a
+remote report before saving the CSV. Skip it during read-only work. Before
+each download, show the organization, database, branch, exact command and
+output path. Wait for separate Class B confirmation under
+`../planetscale-change-gates-and-approval-contract/SKILL.md`.
 
 ### MCP Insights surface
 
@@ -327,7 +327,9 @@ with `start_insights_agent_run`, passing at most five slow query
 fingerprints or schema recommendations.
 
 Service tokens need `read_insights_agent` to list and show runs, and
-`write_insights_agent` to start or cancel runs. Updating recurring
+`write_insights_agent` to start or cancel runs. Before canceling a run,
+show the target run and exact request and wait for separate Class B
+confirmation. Updating recurring
 `slow_query` or `schema_recommendation` schedules with
 `pscale insights agent schedules update` or
 `update_insights_agent_schedule` is an automation change and needs
