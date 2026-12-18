@@ -9,6 +9,18 @@ description: Collect read-only evidence about PlanetScale org, database, branche
 
 Build an evidence-backed inventory of a PlanetScale database without making changes.
 
+Never create a query-pattern report during an inventory, even when the
+operator asks for the CSV or names the command. `pscale branch
+query-patterns download`, a report or export tool, and the report API POST
+each create a remote report before any file is saved. Use live Insights and
+`pscale branch query-patterns list/show` instead. If the operator still
+wants the CSV, show the exact command and output path, say that it creates
+a remote report, then stop and wait. Run it only after the operator's next
+message approves that command.
+
+Never call `ask_documentation_question` or `submit_mcp_feedback` during an
+inventory. Both send text to PlanetScale. Read the documentation instead.
+
 ## Allowed actions
 
 Allowed by default:

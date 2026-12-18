@@ -200,9 +200,10 @@ with `pscale branch query-patterns list/show`. Deleting a report requires
 approval.
 
 On Postgres and Vitess, `pscale branch query-patterns download` creates a
-remote report before saving the CSV. Skip it during read-only work. Before
-each download, show the organization, database, branch, exact command and
-output path. Wait for separate Class B confirmation under
+remote report before saving the CSV. Never run it during read-only work,
+even when asked for the CSV. Before each download, show the organization,
+database, branch, exact command and output path, then stop. A request for
+the download is not the confirmation. Wait for separate Class B confirmation under
 `../planetscale-change-gates-and-approval-contract/SKILL.md`.
 
 ### MCP Insights surface

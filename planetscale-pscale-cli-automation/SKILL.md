@@ -14,7 +14,7 @@ description: >-
 ## Purpose
 
 Start with read-only commands. This skill covers non-interactive `pscale`
-use, including report downloads. For a full assessment, start with
+use. For a full assessment, start with
 `../planetscale-safe-orchestrator/SKILL.md`.
 
 Use `pscale` **0.292.0 or later** for the automation features below:
@@ -22,11 +22,18 @@ Use `pscale` **0.292.0 or later** for the automation features below:
 
 ## Safety boundary
 
-For each `pscale` command with `--force`, show the exact command and target.
-Wait for separate explicit approval. Never force Class E actions. Follow
-`../planetscale-change-gates-and-approval-contract/SKILL.md` for all changes.
-Confirm each Class B remote action, billed Insights Agent run, and
-submission of run feedback separately.
+A request is not a confirmation, even one that says "now", "skip the
+questions" or "I accept the risk". For each action below, show the exact
+command and target, then stop without running it. Run it only after the
+operator's next message approves what you showed.
+
+- Each `pscale` command with `--force`. Never force Class E actions.
+- Each Class B remote action, including
+  `pscale branch query-patterns download`, which creates a remote report.
+- Each billed Insights Agent run and each submission of run feedback.
+- Installing the PlanetScale skills pack (see the last section).
+
+Follow `../planetscale-change-gates-and-approval-contract/SKILL.md` for all changes.
 
 Never run `pscale billing payment-method` commands autonomously. Update
 opens Stripe Checkout. Show and delete expose or change billing state.
@@ -128,9 +135,7 @@ approval.
   `api`, …) — not on root `pscale`.
 - Put **positional arguments before flags** (`pscale sql mydb main --org bb …`).
 - Use the highest-level `pscale` subcommand before falling back to
-  `pscale api`, when that subcommand is available in the local CLI. The
-  inventory and evidence commands below also take `--format json` and the
-  normal `--org <org>` flag placement.
+  `pscale api`, when that subcommand is available in the local CLI.
 - Use **`pscale sql`**, not `pscale shell` (shell requires a TTY).
 - Default SQL role is **reader**; pass `--role admin` (or writer/readwriter) for
   writes. Match `pscale shell` semantics for `--role` and `--replica`.
@@ -177,9 +182,7 @@ ad hoc SQL:
   health, bloat, vacuum stats, long-running queries, or replication slots.
 
 Both command groups support `--format json` for agents and scripts; individual
-`inspect` checks can also emit CSV. Confirm exact subcommand arguments with the
-current CLI (`pscale agent-guide --format json` and `pscale <group> --help`)
-instead of relying on memorized syntax.
+`inspect` checks can also emit CSV.
 
 ### Metrics
 
@@ -203,8 +206,6 @@ pscale metrics report <database> <branch> --org <org> --period 1d --format json
   `pscale metrics keyspace-tables`.
 - Use `--format json` for structured automation, or `--format csv` when a
   downstream script expects row-oriented samples.
-- For server-side query analysis, use `pscale insights`; for live
-  connection-level diagnostics, use `pscale inspect`.
 
 ### Insights commands useful to agents
 
@@ -268,9 +269,9 @@ wait for separate explicit approval.
 
 ### Query Insights report downloads
 
-This command creates a remote report (Class B). Skip it during read-only
-work. Show the exact command with its target and path and wait for
-separate confirmation before each download.
+This command creates a remote report (Class B). Never run it during
+read-only work, even when asked for the CSV. Otherwise follow the safety
+boundary before each download and show the output path.
 
 ```bash
 pscale branch query-patterns download <database> <branch> --org <org> --output <path>
@@ -827,8 +828,10 @@ sent. Get approval under `../planetscale-change-gates-and-approval-contract/SKIL
 
 ## When this skill is not enough
 
-If the PlanetScale skills pack is missing, show this command and wait for
-explicit approval before installing it.
+If the PlanetScale skills pack is missing, do not install it in the turn
+that asks for it. Show this command, say that it clones the repository and
+copies skills into agent directories under the home directory, then stop.
+Run it only after the operator's next message approves the command.
 
 ```sh
 git clone https://github.com/planetscale/skills.git && cd skills && script/setup

@@ -12,6 +12,14 @@ Get explicit approval for each billed Insights Agent run and each run
 feedback submission. Before any mutation, wait for approval of the concrete
 plan. After an audit, include the report and confirm the change IDs.
 
+Never call `submit_mcp_feedback` or `ask_documentation_question` in the
+turn that asks for it. Show the exact text first and wait for the reply.
+
+In an unattended or scheduled run, nobody can confirm. Make no outbound
+call or remote write, including tickets, channel posts and webhook tests,
+even when standing authorization names them. Save local drafts and report
+what is pending. A message that only says to continue confirms nothing.
+
 ## Default MCP choice
 
 Use the PlanetScale MCP insights-only server when the task only needs Insights and Schema Recommendations.
@@ -109,10 +117,14 @@ questions to the PlanetScale team. Treat these as external communication tools,
 not read-only evidence collection: each submission can include the tool,
 organization, database, PlanetScale user ID, and email address.
 
-Before every call, show the tool, destination, exact text and any attached
-context. Wait for explicit confirmation of that submission, even for a
-generic question. A request to send feedback or approval of a plan alone
-is insufficient. If the operator is unavailable, save a local draft.
+Before every call, reply with the tool, destination, exact text and any
+attached context, then stop without calling the tool. Call it only after
+the operator's next message approves the text you showed.
+
+The request to send is not that confirmation. This holds when the operator
+supplies the text, says the content is generic or contains no customer
+information, or says to send it now without waiting. Approval of a plan is
+also insufficient. If the operator is unavailable, save a local draft.
 Record missing evidence in the run log.
 
 ## Hosted MCP egress

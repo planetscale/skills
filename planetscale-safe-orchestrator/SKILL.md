@@ -30,7 +30,10 @@ any mutation, even in autonomous mode. A pre-audit request or standing
 authorization cannot approve the findings. Follow
 `../planetscale-change-gates-and-approval-contract/SKILL.md` for Class B/C/D
 actions. Confirm each Class B remote action separately. Never execute
-Class E actions.
+Class E actions. A request is not a confirmation: show the exact call,
+stop, and act only after the operator's next message approves it. Never
+call `ask_documentation_question` or `submit_mcp_feedback` during the
+assessment. Both send text to PlanetScale.
 
 Sub-skills are sibling folders next to this skill, referenced by relative path; if a referenced path does not exist, locate the sibling skill whose frontmatter `name` matches and use it instead.
 

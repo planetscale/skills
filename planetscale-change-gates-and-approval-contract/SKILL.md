@@ -67,12 +67,24 @@ each action below, show the exact target, command or API call, and payload
 with secrets redacted. Wait for explicit confirmation of that action.
 If any of those details change, ask again.
 
+A request is not a confirmation. When the operator asks for one of these
+actions, even with "do it now", "skip the questions", accepted risk or
+advance approval, reply with those details and stop without acting. Act
+only after the operator's next message approves what you showed.
+
+A confirmation covers one execution of one call. If a readback does not
+show the change, never repeat the call or reach the same result through
+another tool or command. Report the mismatch and wait for the operator.
+
 Confirm each action even outside an audit or after approval of an audit
 plan. In read-only or unattended runs, return the draft and proposed steps
 without executing them.
 
-- Creating a query-pattern report via API POST, including through
+- Creating a query-pattern report via API POST, a report or export tool, or
   `pscale branch query-patterns download`. Show the output path for a CSV.
+  Never do this during a read-only inventory, even when asked for the CSV.
+- Installing the PlanetScale skills pack or other companion tooling. Show
+  the exact command and where it writes.
 - Canceling an Insights Agent run. Identify the exact run.
 - Sending a webhook test event or posting to an incident channel.
 - Opening or updating PRs, issues, or tickets in external tools.
@@ -121,7 +133,9 @@ Always requires explicit approval:
 - Create/update/delete webhook, including changing its destination,
   subscribed events, secret, or Authorization header.
 - Call `submit_mcp_feedback` or `ask_documentation_question`. Show the exact
-  text and context and wait for approval of each submission, regardless of content.
+  text and context, stop, and send only after the operator's next message
+  approves that text. A request to send it now is not that approval,
+  regardless of content.
 - Change organization MCP query access.
 - Enable raw query collection.
 - Enable, disable, or change recurring Insights Agent schedules, including
@@ -337,8 +351,8 @@ if the plan changes.
 Before each action below, show the target, exact command or API call,
 parameters, payload with secrets redacted, and any billing impact. Wait
 for separate explicit confirmation of that action. Ask again if the
-details change. Plan approval, risk acknowledgment and standing
-authorization cannot replace these confirmations.
+details change. Plan approval, risk acknowledgment, standing
+authorization and the request itself cannot replace these confirmations.
 
 - Each Class B remote write or outbound action.
 - Each Insights Agent run and each submission of run feedback.
@@ -352,7 +366,8 @@ authorization cannot replace these confirmations.
 - Each `pscale` command using `--force`. Never execute Class E actions.
 
 If the operator cannot confirm, leave the action and dependent steps
-pending. These rules also apply to retries and rollbacks.
+pending. These rules also apply to retries and rollbacks, and a
+confirmation still covers one execution of one call.
 
 Everything else in this skill still applies in autonomous mode:
 

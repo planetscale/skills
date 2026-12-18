@@ -21,8 +21,8 @@ approval for the revised plan.
 Before each action below, show the target, exact command or API call,
 parameters, payload with secrets redacted, and any billing impact. Wait
 for separate explicit confirmation of that action. Ask again if the
-details change. Plan approval, risk acknowledgment and standing
-authorization cannot replace these confirmations.
+details change. Plan approval, risk acknowledgment, standing
+authorization and the request itself cannot replace these confirmations.
 
 - Each Class B remote write or outbound action.
 - Each Insights Agent run and each submission of run feedback.
@@ -40,6 +40,10 @@ For run feedback, show the run, rating, reason and exact sanitized text.
 Follow `../planetscale-change-gates-and-approval-contract/SKILL.md`.
 If confirmation is unavailable, leave a draft and skip dependent steps.
 Apply the same rules to retries and rollbacks.
+
+A confirmation covers one execution of one call. If a readback does not
+show the change, never repeat the call or reach the same result through
+another tool or command. Report the mismatch and wait for the operator.
 
 ## Activation contract
 
