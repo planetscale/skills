@@ -1,24 +1,49 @@
 ---
 name: planetscale-autonomous-execution-mode
-description: Execute approved PlanetScale changes end-to-end without per-step approval when the operator has explicitly acknowledged the risk. Defines the risk-acknowledgment contract, scoped autonomy levels, sensible execution ordering, continuous status reporting, halt conditions, and rollback discipline.
+description: Execute an approved PlanetScale plan within a named scope. Covers risk acknowledgment, required confirmations, scheduled automation, status reporting, halt conditions and rollback.
 ---
 
 # Autonomous execution mode
 
 ## Purpose
 
-Let an operator who has explicitly accepted the risk hand the whole job to the agent: plan, execute, verify, and report — with live status the entire way — instead of approving each change one by one. This mode removes the per-step approval friction. It does not remove any verification, ordering, rollback, or halt discipline. Autonomy changes who clicks "go", never how carefully the work is done.
+An operator who explicitly accepts the risk can authorize eligible changes
+within a named scope. Keep mandatory confirmations, live status, execution
+order, verification, rollback, and halt rules in effect throughout the run.
 
 ## Mandatory confirmations
 
-After an audit, present the report and execution plan. Stop until the operator
-explicitly confirms the specific change IDs and plan. Ask again if the plan
-changes. A pre-audit request or standing authorization cannot waive this step.
+Before any mutation, show the concrete plan for this run and wait for
+explicit approval, even outside an audit. After an audit, also show the
+report and confirm the change IDs. If the plan changes, stop and get
+approval for the revised plan.
 
-Before each Insights Agent run, show the target, inputs, billing notice and
-possible PR creation. Before submitting feedback, show the run, rating, reason
-and exact sanitized text. Wait for explicit confirmation of each action even
-in autonomous mode. Unattended runs must leave these actions as proposals.
+Before each action below, show the target, exact command or API call,
+parameters, payload with secrets redacted, and any billing impact. Wait
+for separate explicit confirmation of that action. Ask again if the
+details change. Plan approval, risk acknowledgment, standing
+authorization and the request itself cannot replace these confirmations.
+
+- Each Class B remote write or outbound action.
+- Each Insights Agent run and each submission of run feedback.
+- Creating, updating or deleting a webhook.
+- Enabling, disabling or changing a recurring Insights Agent schedule.
+- Every `submit_mcp_feedback` and `ask_documentation_question` call,
+  even without customer or organization context.
+- Billing or payment method changes, including deleting the card on file.
+- OIDC or SSO changes and credential changes, including token creation,
+  rotation, permission changes and revocation.
+- Each `pscale` command using `--force`. Never execute Class E actions.
+
+For Insights Agent runs, include the inputs and possible PR creation.
+For run feedback, show the run, rating, reason and exact sanitized text.
+Follow `../planetscale-change-gates-and-approval-contract/SKILL.md`.
+If confirmation is unavailable, leave a draft and skip dependent steps.
+Apply the same rules to retries and rollbacks.
+
+A confirmation covers one execution of one call. If a readback does not
+show the change, never repeat the call or reach the same result through
+another tool or command. Report the mismatch and wait for the operator.
 
 ## Activation contract
 
@@ -37,7 +62,7 @@ Record the acknowledgment verbatim in the run log before executing anything.
 
 | Level | Unlocks | Requires |
 |---|---|---|
-| `auto-safe` | Class B and C within scope, subject to mandatory confirmations | Risk acknowledgment + scope |
+| `auto-safe` | Class C within scope, subject to mandatory confirmations | Risk acknowledgment + scope |
 | `auto-production` | Adds Class D within scope | Risk acknowledgment + scope + explicit production statement |
 | — | Class E | Never available. No phrasing unlocks it. |
 
@@ -51,8 +76,9 @@ Class E operations (dropping production databases/tables, disabling all safety m
 
 ### Standing authorization (scheduled automation)
 
-Standing authorization cannot approve audit findings, Insights Agent runs
-or run feedback. Leave those decisions to the operator.
+Standing authorization limits what a scheduled job may propose. Without
+explicit approval of this run's concrete plan, stay read-only and return
+the plan. Leave actions requiring separate confirmation pending.
 
 Interactive acknowledgment is single-run. Scheduled agents (cron, Cursor
 Automations, webhook-triggered runs) instead operate under a **standing
@@ -62,14 +88,13 @@ containing:
 
 - Automation name and owner.
 - Scope: organization, database, branches.
-- Class ceiling: B, C, or D. Class E is not authorizable.
+- Class ceiling: B, C, or D. A Class B ceiling permits drafts only. Class E is never authorized.
 - Operation allowlist, stated as bounded operations, not intents.
-  Valid: "open deploy requests for additive DDL from open schema
-  recommendations; deploy with revert window; additive only (ADD INDEX,
-  ADD COLUMN NULL)". Invalid: "keep the schema optimized".
-- Credential, billing, organization/team, backup-protection, branch-restore,
-  and switchover operations must be named explicitly; a general database
-  maintenance allowlist does not include them.
+  Valid: "deploy approved additive changes (ADD INDEX, ADD COLUMN NULL)
+  with a revert window". Invalid: "keep the schema optimized".
+- Name operations on webhooks, OIDC, SSO, credentials, billing, teams,
+  organizations, backup protection, branch restores and switchovers explicitly.
+  Listing them does not waive the mandatory confirmations above.
 - Numeric bounds where applicable: max changes per run, max branch age
   for deletion, deletion-protection handling, budget modes permitted
   (warn only vs enforce), and deploy-request throttler bounds.
@@ -84,15 +109,16 @@ Per-run rules for standing authorization:
 - All halt conditions apply unchanged. A halted scheduled run does not
   self-resume; it reports and waits for the owner.
 - Status streams to a configured delivery channel (webhook, Slack,
-  issue tracker) since no operator is watching an interactive session.
-  A scheduled run with no delivery channel must not execute mutations —
-  status with no reader is not status.
+  issue tracker). A status channel does not authorize posting incident notes
+  or filing tickets. If status delivery requires a pending Class B action
+  or no delivery channel is available, run in report-only mode.
 - The run log is persisted per run and referenced in the delivery
   channel message.
 
 ## Sensible execution: the plan
 
-Before the first mutation, produce and show an **execution plan**:
+Show the following execution plan and wait for explicit approval before
+the first mutation in every run:
 
 1. **Order by dependency, then by risk.** Prerequisites first (e.g. stop the app's boot-time DDL before enabling safe migrations, add an index before dropping the one it replaces). Among independent changes, lowest-risk first so early failures cost the least.
 2. **Pre-flight each change.** Re-read the live state immediately before mutating (branch flags, recommendation state, webhook config). If the state no longer matches the report evidence, the change is **stale**: skip it, mark it `BLOCKED — state drift`, and continue with independent changes.
@@ -106,8 +132,8 @@ Before the first mutation, produce and show an **execution plan**:
    - Instant Vitess deployments have no schema revert window, so do not present
      deploy-request revert as their rollback plan.
    - If a Vitess deploy request partially failed, inspect the failed tables and
-     retry only those tables when that retry step is inside the acknowledged
-     scope.
+     retry only those tables if the approved plan includes that recovery
+     step.
    - Do not opt a deploy request into aggressive cutover unless the standing
      authorization or execution plan names that cutover behavior; when
      aggressive cutover is needed for one migration, prefer the
@@ -126,7 +152,7 @@ Before the first mutation, produce and show an **execution plan**:
 
 The operator handed over control; visibility is what they get in return. Emit status at every stage:
 
-- **Plan announcement** — numbered steps, each with target, exact command/interface, expected effect, rollback mechanism, and class. After an audit, wait for the operator to confirm the change IDs and plan.
+- **Plan announcement** — numbered steps, each with target, exact command/interface, expected effect, rollback mechanism, and class. Wait for plan approval and any required action confirmations.
 - **Per-step, before**: `[step 3/7] STARTING VIT-3a — deploy request: add idx_orders_on_user_id to storefront-demo/main (Class D, revert window available)`
 - **Per-step, after**: `[step 3/7] DONE — deploy request #4 deployed, index visible in schema read-back (took 2m 10s)`
 - **Long-running operations** (deploy requests, migrations, restores, MoveTables imports): poll and report progress at a sensible cadence, not just at completion. Include deploy request queue position, operations, deployment progress, throttler state, whether the deploy request is using normal or aggressive cutover, and other state transitions when available.
@@ -142,14 +168,14 @@ Status is plain text, emitted in the agent's normal output stream as each step h
 
 ## Halt conditions
 
-Stop-the-line rules. When any of these fires, finish or safely abort the current atomic step, execute the pre-staged rollback if the step half-applied, and report:
+Stop-the-line rules. When any of these fires, finish or safely abort the current atomic step, follow the rollback rules below if the step half-applied, and report:
 
 1. **Any Class D step fails or verifies incorrectly** → halt the entire run.
 2. **A Class B/C step fails** → halt that change's dependency chain; independent changes may continue; say so in status.
 3. **An anomaly begins firing on a target database mid-run** → pause the run, report the anomaly, wait for the operator.
 4. **State drift on a production target** (someone else changed it mid-run) → halt the run.
 5. **Scope pressure** — anything needed that is outside the acknowledged scope → do not do it; report it.
-6. **Error on a destructive step** → never auto-retry. Retries are permitted only for idempotent reads and transient network failures on non-destructive calls. A Vitess partially failed deploy-request retry is allowed only as an explicit, pre-staged recovery step within the approval or standing authorization; otherwise halt and report the failed tables.
+6. **Error on a destructive step** → never auto-retry. Retries are permitted only for idempotent reads and transient network failures on non-destructive calls. For a partially failed Vitess deploy request, retry only if the operator approved that recovery step in the plan. Otherwise halt and report the failed tables.
 7. **Deletion protection blocks a destructive step** → halt that step. Do not disable protection unless the authorization explicitly names that target and action.
 
 After a halt: report state of every step (done / rolled back / blocked / not started), current database state, and what re-acknowledgment would be needed to resume. Never resume a halted run on the original acknowledgment.
@@ -157,7 +183,9 @@ After a halt: report state of every step (done / rolled back / blocked / not sta
 ## Rollback discipline
 
 - Before each step, stage the concrete rollback: the exact command or mechanism (deploy request revert, budget back to warn, webhook disable, restore point).
-- Auto-rollback without asking when a step half-applies and the rollback is itself non-destructive and pre-declared in the plan.
+- Automatically roll back a partially applied step only if the rollback is
+  non-destructive, in the approved plan and requires no separate confirmation.
+  Otherwise stop, report the partial state and request the required approval.
 - Never auto-rollback with a destructive operation (e.g. never auto-restore over data); report and wait instead.
 
 ## Run log
@@ -168,7 +196,7 @@ Maintain an append-only run log for the whole session: timestamp, step ID, comma
 
 - `../planetscale-change-gates-and-approval-contract/SKILL.md` — the class definitions and pre/post-execution checklists still apply verbatim; a valid risk acknowledgment covers only the agreed scope and never overrides the mandatory confirmations above. Class E rules are unchanged.
 - `../planetscale-safe-orchestrator/SKILL.md` — always pause after presenting the report and plan. Wait for confirmation of the specific change IDs and plan before executing.
-- `../planetscale-schema-recommendations-agent-loop/SKILL.md` — in autonomous mode the loop may carry recommendations all the way through branch, deploy request, and deploy, using gated deployments where cutover timing matters and aggressive cutover only when explicitly allowlisted.
+- `../planetscale-schema-recommendations-agent-loop/SKILL.md` — confirm each Class B action before proceeding. Use gated deployments where cutover timing matters and aggressive cutover only when explicitly allowlisted.
 - Branch hygiene must skip deletion-protected branches unless the authorization
   explicitly names toggling deletion protection and then deleting the branch.
 - Credential maintenance must distinguish password metadata/IP allowlist

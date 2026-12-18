@@ -28,8 +28,12 @@ Always finish the audit and show the report and execution plan first.
 Wait for the operator to confirm the specific change IDs and plan before
 any mutation, even in autonomous mode. A pre-audit request or standing
 authorization cannot approve the findings. Follow
-`../planetscale-change-gates-and-approval-contract/SKILL.md` for Class C/D
-actions. Never execute Class E actions.
+`../planetscale-change-gates-and-approval-contract/SKILL.md` for Class B/C/D
+actions. Confirm each Class B remote action separately. Never execute
+Class E actions. A request is not a confirmation: show the exact call,
+stop, and act only after the operator's next message approves it. Never
+call `ask_documentation_question` or `submit_mcp_feedback` during the
+assessment. Both send text to PlanetScale.
 
 Sub-skills are sibling folders next to this skill, referenced by relative path; if a referenced path does not exist, locate the sibling skill whose frontmatter `name` matches and use it instead.
 
@@ -233,7 +237,7 @@ Re-read: `../planetscale-change-gates-and-approval-contract/SKILL.md`
 
 Verify:
 
-- No Class C/D/E actions were taken
+- No Class B/C/D/E actions were taken
 - Every proposed mutation has an ID, target, interface, effect, risk, rollback, and test plan
 - Report ends with the required final sentence
 
@@ -249,7 +253,7 @@ Use the template in `../planetscale-customer-report-template/SKILL.md`. Minimum 
 2. **Executive summary** — 3–7 bullets on highest-risk gaps and highest-value improvements
 3. **Current state** — database topology, safety workflow, observability, automation, repository instrumentation (with evidence)
 4. **Recommendations** — ranked table with IDs, target, benefit, risk, approval needed, test first, evidence
-5. **Proposed change set requiring approval** — every Class C/D item with exact change, interface, rollback, production impact
+5. **Proposed change set requiring approval** — every Class B/C/D item with exact change, interface, rollback, production impact
 6. **Changes intentionally not applied** — explicit list of what was not changed
 7. **Evidence appendix** — source, command/path, timestamp, value, notes
 8. **Final required sentence** (verbatim):

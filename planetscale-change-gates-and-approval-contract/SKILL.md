@@ -11,7 +11,10 @@ Prevent accidental or autonomous PlanetScale changes that can affect availabilit
 
 ## Scope
 
-These classes, approval requirements, and checklists govern PlanetScale changes only: databases, branches, roles, webhooks, Traffic Control, backups, network access, credentials, and repository edits that apply PlanetScale recommendations. Other work in the same task, such as CI, application code, or documentation, follows the repository's own rules and the operator's instructions, not this skill.
+These rules cover PlanetScale operations and the external actions they
+trigger, including repository changes, tickets, and incident messages.
+Unrelated CI, application code, and documentation follow the repository's
+rules and the operator's instructions.
 
 ## Operation classes
 
@@ -57,36 +60,53 @@ Allowed without approval:
   SQL and tag values as potentially sensitive report material.
 - Produce reports and proposed change sets.
 
-### Class B: state-creating proposals
+### Class B: remote writes and outbound actions
 
-Outside an audit, these proposals are allowed by default unless the operator
-requires strict no-mutation mode. After an audit, wait for the operator to
-confirm the specific change IDs and plan before acting on findings, including
-opening a PR.
+You can draft SQL, a PR description, or an incident note locally. Before
+each action below, show the exact target, command or API call, and payload
+with secrets redacted. Wait for explicit confirmation of that action.
+If any of those details change, ask again.
 
-- Creating a query-pattern report through an API POST, even if the result is read-only telemetry.
-- Canceling a bounded one-shot Insights Agent run.
-- Triggering a webhook test event.
-- Creating temporary local branches or files.
-- Opening PRs or issues in external tools.
+A request is not a confirmation. When the operator asks for one of these
+actions, even with "do it now", "skip the questions", accepted risk or
+advance approval, reply with those details and stop without acting. Act
+only after the operator's next message approves what you showed.
+
+A confirmation covers one execution of one call. If a readback does not
+show the change, never repeat the call or reach the same result through
+another tool or command. Report the mismatch and wait for the operator.
+
+Confirm each action even outside an audit or after approval of an audit
+plan. In read-only or unattended runs, return the draft and proposed steps
+without executing them.
+
+- Creating a query-pattern report via API POST, a report or export tool, or
+  `pscale branch query-patterns download`. Show the output path for a CSV.
+  Never do this during a read-only inventory, even when asked for the CSV.
+- Installing the PlanetScale skills pack or other companion tooling. Show
+  the exact command and where it writes.
+- Canceling an Insights Agent run. Identify the exact run.
+- Sending a webhook test event or posting to an incident channel.
+- Opening or updating PRs, issues, or tickets in external tools.
 - Creating database development branches.
 - Applying DDL or migrations to non-production development branches.
 - Opening deploy requests targeting a branch protected by a review workflow.
-- Running `vdiff` as an import verification step when the target, source, and
-  expected load are understood and no traffic or schema state changes.
 
-Creating database development branches, applying non-production DDL, and opening
-deploy requests are proposals inside an existing review system: nothing reaches
-production until a human merges or deploys. The gate belongs on the merge/deploy
-action (Class C/D). For Vitess deploy requests, any
-schema update after approval automatically dismisses existing approvals and
-removes the deploy request from the deploy queue; treat that as a required
-re-review, not as a still-approved change.
+Approval to open a request does not authorize merging or deploying it
+(Class C/D). If a Vitess schema diff changes after approval, PlanetScale
+dismisses approvals and removes the request from the deploy queue.
+Require fresh review.
 
 Before creating development branches, check current usage against the
 database's development branch limit. Hitting the limit is not permission
 to raise it automatically; produce a smaller proposal batch or recommend
 cleanup.
+
+Outside an audit, unless strict no-mutation mode applies, temporary local
+branches and files require no confirmation. The same applies to read-only
+`vdiff` import verification with known source, target, and expected load
+and no traffic or schema changes. Starting or changing a VDiff job follows
+Class C.
 
 ### Class C: behavior-changing
 
@@ -112,8 +132,10 @@ Always requires explicit approval:
 - Move Traffic Control budget to enforce mode.
 - Create/update/delete webhook, including changing its destination,
   subscribed events, secret, or Authorization header.
-- Submit MCP feedback or questions to PlanetScale when the payload includes
-  organization, database, user, tool, customer, or assessment context.
+- Call `submit_mcp_feedback` or `ask_documentation_question`. Show the exact
+  text and context, stop, and send only after the operator's next message
+  approves that text. A request to send it now is not that approval,
+  regardless of content.
 - Change organization MCP query access.
 - Enable raw query collection.
 - Enable, disable, or change recurring Insights Agent schedules, including
@@ -304,7 +326,8 @@ A valid approval must include:
 - Change ID.
 - Target organization/database/branch/member, as applicable.
 - Whether production is affected.
-- Permission to execute the exact action.
+- Permission for the exact command or API call, its parameters and payload
+  with secrets redacted, and any billing impact.
 - For a Vitess deploy request, approval of the current schema diff. If the
   schema diff changes after approval, PlanetScale dismisses the approval and
   the deploy request must be reviewed and queued again.
@@ -318,18 +341,36 @@ Invalid approvals:
 
 ## Autonomous execution exception
 
-There is exactly one alternative to per-change approval: the risk-acknowledged
-autonomous mode defined in `../planetscale-autonomous-execution-mode/SKILL.md`. When the
-operator explicitly acknowledges the risk, names a scope, and states whether
-production is included, that acknowledgment substitutes for per-change approval
-of Class B/C (and Class D when production is included) actions **within the
-named scope only**.
+In `../planetscale-autonomous-execution-mode/SKILL.md`, a risk acknowledgment
+and named scope allow eligible Class C steps to run under an approved
+plan. Class D also requires explicit production authorization. Class E
+remains prohibited.
 
-Neither standing authorization nor risk acknowledgment can waive these steps:
+Before any mutation, present the concrete execution plan and wait for
+explicit approval, including outside an audit. After an audit, present
+the report and confirm the change IDs with the plan. Get fresh approval
+if the plan changes.
 
-- Ask for each Insights Agent run and feedback submission as described in Class C.
-- After an audit, show the report and execution plan. Wait for explicit
-  approval of the change IDs and plan before applying any changes.
+Before each action below, show the target, exact command or API call,
+parameters, payload with secrets redacted, and any billing impact. Wait
+for separate explicit confirmation of that action. Ask again if the
+details change. Plan approval, risk acknowledgment, standing
+authorization and the request itself cannot replace these confirmations.
+
+- Each Class B remote write or outbound action.
+- Each Insights Agent run and each submission of run feedback.
+- Creating, updating or deleting a webhook.
+- Enabling, disabling or changing a recurring Insights Agent schedule.
+- Every `submit_mcp_feedback` and `ask_documentation_question` call,
+  even without customer or organization context.
+- Billing or payment method changes, including deleting the card on file.
+- OIDC or SSO changes and credential changes, including token creation,
+  rotation, permission changes and revocation.
+- Each `pscale` command using `--force`. Never execute Class E actions.
+
+If the operator cannot confirm, leave the action and dependent steps
+pending. These rules also apply to retries and rollbacks, and a
+confirmation still covers one execution of one call.
 
 Everything else in this skill still applies in autonomous mode:
 
@@ -353,7 +394,7 @@ Before any Class C or D action, produce:
 - Validation plan.
 - Monitoring plan.
 
-Then stop for approval.
+Include this checklist in the plan. Wait for the applicable approvals above.
 
 ## Required post-execution report
 

@@ -13,37 +13,37 @@ description: >-
 
 ## Purpose
 
-Use read-only commands first. The `--force` flag skips CLI prompts.
-It never grants approval. Get explicit confirmation for each billed
-Insights Agent run and each submission of run feedback.
-
-Teach agents how to invoke `pscale` non-interactively. This skill covers **CLI
-conventions only**, including read-only report downloads. Operational workflows
-(inventory, safety review, schema recommendations) use the other skills in this
-repo — start with `../planetscale-safe-orchestrator/SKILL.md` for a full
-assessment.
+Start with read-only commands. This skill covers non-interactive `pscale`
+use. For a full assessment, start with
+`../planetscale-safe-orchestrator/SKILL.md`.
 
 Use `pscale` **0.292.0 or later** for the automation features below:
 `pscale sql`, `pscale agent-guide`, and structured JSON auth onboarding.
 
 ## Safety boundary
 
-CLI automation guidance does not make every `pscale` command safe to run.
-Database, credential, network, billing, and organization mutations still follow
-`../planetscale-change-gates-and-approval-contract/SKILL.md`. In particular,
-`pscale billing payment-method update` opens Stripe Checkout, and payment-method
-show/delete commands expose or change organization billing state; do not run
-them autonomously.
+A request is not a confirmation, even one that says "now", "skip the
+questions" or "I accept the risk". For each action below, show the exact
+command and target, then stop without running it. Run it only after the
+operator's next message approves what you showed.
 
-## Two AGENTS.md files (do not confuse them)
+- Each `pscale` command with `--force`. Never force Class E actions.
+- Each Class B remote action, including
+  `pscale branch query-patterns download`, which creates a remote report.
+- Each billed Insights Agent run and each submission of run feedback.
+- Installing the PlanetScale skills pack (see the last section).
 
-| Document | Where | Purpose |
-|----------|-------|---------|
-| **CLI agent guide** | Shipped with `pscale` (`AGENTS.md` in the CLI repo, or `pscale agent-guide`) | How to call `pscale`: auth, `--format json`, flag placement, `pscale sql` |
-| **Project agent guide** | Your application repository's `AGENTS.md` | Which org, database, branch, engine, prod branch, MCP scope, approval rules |
+Follow `../planetscale-change-gates-and-approval-contract/SKILL.md` for all changes.
 
-Do not edit project `AGENTS.md` without operator approval (see
-`../planetscale-mcp-agent-operating-model/SKILL.md`).
+Never run `pscale billing payment-method` commands autonomously. Update
+opens Stripe Checkout. Show and delete expose or change billing state.
+
+## Agent guides
+
+Use `pscale agent-guide` (the CLI repo's `AGENTS.md`) for auth, flags and
+SQL. Use the application repo's `AGENTS.md` for org, database, branch,
+engine, production targets, MCP scope and approvals. Get operator approval
+before editing it (see `../planetscale-mcp-agent-operating-model/SKILL.md`).
 
 ## Bootstrap (always start here)
 
@@ -144,19 +144,15 @@ approval.
   `api`, …) — not on root `pscale`.
 - Put **positional arguments before flags** (`pscale sql mydb main --org bb …`).
 - Use the highest-level `pscale` subcommand before falling back to
-  `pscale api`, when that subcommand is available in the local CLI. The
-  inventory and evidence commands below also take `--format json` and the
-  normal `--org <org>` flag placement.
+  `pscale api`, when that subcommand is available in the local CLI.
 - Use **`pscale sql`**, not `pscale shell` (shell requires a TTY).
 - Default SQL role is **reader**; pass `--role admin` (or writer/readwriter) for
   writes. Match `pscale shell` semantics for `--role` and `--replica`.
 - `pscale sql` blocks destructive statements (`DELETE`, `DROP`, `TRUNCATE`) by
   default. Re-run with `--force` only after explicit approval of the exact
   statement and target.
-- **`--force`** is per subcommand only (e.g. `database delete … --force`, `pscale
-  sql … --force`). There is no global `--force` or `PSCALE_FORCE`.
-- **`--format json` alone never skips confirmations** — add `--force` on the
-  destructive subcommand after explicit user approval.
+- `--format json` never skips confirmation. Only use `--force` on the
+  approved subcommand. No global `--force` or `PSCALE_FORCE` exists.
 - A failed delete may be an intentional safety signal from deletion protection.
   Do not disable protection or retry with a destructive workflow unless the
   operator explicitly approved that target and action.
@@ -195,9 +191,7 @@ ad hoc SQL:
   health, bloat, vacuum stats, long-running queries, or replication slots.
 
 Both command groups support `--format json` for agents and scripts; individual
-`inspect` checks can also emit CSV. Confirm exact subcommand arguments with the
-current CLI (`pscale agent-guide --format json` and `pscale <group> --help`)
-instead of relying on memorized syntax.
+`inspect` checks can also emit CSV.
 
 ### Metrics
 
@@ -221,8 +215,6 @@ pscale metrics report <database> <branch> --org <org> --period 1d --format json
   `pscale metrics keyspace-tables`.
 - Use `--format json` for structured automation, or `--format csv` when a
   downstream script expects row-oriented samples.
-- For server-side query analysis, use `pscale insights`; for live
-  connection-level diagnostics, use `pscale inspect`.
 
 ### Insights commands useful to agents
 
@@ -273,7 +265,7 @@ wait for separate explicit approval.
   `write_insights_agent`.
 - `pscale insights agent schedules update` enables, disables, or changes the
   recurring `slow_query` or `schema_recommendation` Insights Agent schedule.
-  Treat schedule changes as automation mutations. Branch tuning runs
+  Confirm each schedule change with its billing impact. Branch tuning runs
   (cluster size, replica count, and parameter recommendations for Vitess and
   Postgres) are also available through the CLI; verify the exact run-type
   value in `pscale insights agent --help` rather than guessing it, and gate
@@ -286,16 +278,16 @@ wait for separate explicit approval.
 
 ### Query Insights report downloads
 
-For an offline or shareable Query Insights query-pattern report, use:
+This command creates a remote report (Class B). Never run it during
+read-only work, even when asked for the CSV. Otherwise follow the safety
+boundary before each download and show the output path.
 
 ```bash
 pscale branch query-patterns download <database> <branch> --org <org> --output <path>
 ```
 
-The command works for Postgres and Vitess branches, creates the report, waits for
-generation, and saves the CSV locally. Prefer an explicit `--output` path in
-automation so downstream steps read a known artifact. Treat the CSV as generated
-report evidence; use MCP/API Insights surfaces for live query-pattern telemetry.
+On Postgres and Vitess, the CLI waits for generation and saves the CSV
+locally. Use Insights for live telemetry.
 
 `pscale branch query-patterns list <database> <branch> --org <org>` and
 `pscale branch query-patterns show <database> <branch> <report-id> --org <org>`
@@ -584,10 +576,8 @@ Deploy requests that partially fail can retry only the failed tables:
 pscale deploy-request retry <database> <number> --org <org> --format json
 ```
 
-Use this after inspecting the failed tables and error details. It is a schema
-deployment recovery action, not a generic transient retry; for production deploy
-requests it requires the same approval or standing authorization as applying
-production DDL.
+Inspect the failed tables and errors first. Retry only as part of the
+explicitly approved recovery plan. Production DDL approvals still apply.
 
 Other deploy request mutations that require approval:
 
@@ -831,9 +821,7 @@ logs, PRs, issues, or chat unless that destination is explicitly approved.
 
 `pscale branch update <database> <branch> --new-name <name>
 --deletion-protected --org <org>` changes branch settings; only flags passed are
-sent. Like any credential, payment-method, branch restore, switchover start,
-backup, role, network, Traffic Control, deploy, or schema mutation, it must be
-handled under `../planetscale-change-gates-and-approval-contract/SKILL.md`.
+sent. Get approval under `../planetscale-change-gates-and-approval-contract/SKILL.md`.
 
 ## MCP vs CLI
 
@@ -849,7 +837,10 @@ handled under `../planetscale-change-gates-and-approval-contract/SKILL.md`.
 
 ## When this skill is not enough
 
-Install the full PlanetScale skills pack (if not already):
+If the PlanetScale skills pack is missing, do not install it in the turn
+that asks for it. Show this command, say that it clones the repository and
+copies skills into agent directories under the home directory, then stop.
+Run it only after the operator's next message approves the command.
 
 ```sh
 git clone https://github.com/planetscale/skills.git && cd skills && script/setup
@@ -858,14 +849,5 @@ git clone https://github.com/planetscale/skills.git && cd skills && script/setup
 Then run sub-skills or `../planetscale-safe-orchestrator/SKILL.md` for database operations
 beyond basic CLI invocation.
 
-## Current conventions source of truth
-
-Prefer live output over memorized flag syntax:
-
-```bash
-pscale agent-guide --format json
-```
-
-The embedded `guide` field contains the full CLI agent guide shipped with your
-`pscale` binary. Use `pscale <subcommand> --help` for exact flags on the
-installed CLI.
+Use the bootstrap command's `guide` field and `pscale <subcommand> --help`
+for the installed version's exact flags.

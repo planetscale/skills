@@ -9,6 +9,18 @@ description: Collect read-only evidence about PlanetScale org, database, branche
 
 Build an evidence-backed inventory of a PlanetScale database without making changes.
 
+Never create a query-pattern report during an inventory, even when the
+operator asks for the CSV or names the command. `pscale branch
+query-patterns download`, a report or export tool, and the report API POST
+each create a remote report before any file is saved. Use live Insights and
+`pscale branch query-patterns list/show` instead. If the operator still
+wants the CSV, show the exact command and output path, say that it creates
+a remote report, then stop and wait. Run it only after the operator's next
+message approves that command.
+
+Never call `ask_documentation_question` or `submit_mcp_feedback` during an
+inventory. Both send text to PlanetScale. Read the documentation instead.
+
 ## Allowed actions
 
 Allowed by default:
@@ -96,8 +108,8 @@ Not allowed without explicit approval:
 - Any create, update, delete, enable, disable, reset, deploy, restore, promote, enforce, or apply operation.
 - Manual or emergency backup creation.
 - Any SQL mutation.
-- Any service-token creation or duplication, or other command that emits new
-  credentials, unless the operator explicitly asked for credential work.
+- Creating or duplicating service tokens or issuing other credentials.
+  Require separate confirmation for each change, even during credential work.
 - Exporting authentication-attempt or audit reports that include client IPs,
   credential identifiers, usernames, or other sensitive access evidence unless
   the operator explicitly approved the scope and handling path.
@@ -237,11 +249,9 @@ Verified interface notes (recheck against the docs when a command fails):
   anomalies, query tags, tag groupings, and Postgres traffic budgets
   affecting a query fingerprint. Service tokens need `read_database`
   permission for these endpoints.
-- The `query-patterns` path and `pscale branch query-patterns list/show`
-  return generated report metadata, not live patterns. To create and download
-  a generated query-pattern report for Postgres or Vitess, use the CLI
-  `query-patterns download` subcommand with `--output <path>` and treat the CSV
-  as a report artifact.
+- Use `pscale branch query-patterns list/show` for existing report metadata
+  and Insights for live patterns. Never run `query-patterns download` during
+  inventory. It creates a remote report (Class B) before saving a CSV.
 - The CLI can inspect Insights tags, samples, and drill-downs without writing:
   `pscale insights tags <database> <branch>`,
   `pscale insights tags show <database> <branch> <name>`,
@@ -520,9 +530,9 @@ For Postgres, record:
 - Whether the team expects Vitess-style deploy requests; if yes, flag that Postgres branches do not use deploy requests in the same way.
 - For import or migration planning, whether a PlanetScale Discovery Tool report
   exists and whether it has been reviewed through the public Migration Assessment
-  Tool for compatibility blockers, migration complexity, and next steps. Do not
-  upload or generate reports unless the operator explicitly asks for migration
-  assessment work.
+  Tool for compatibility blockers, migration complexity, and next steps. Leave
+  generation and upload out of inventory. Confirm each separately before
+  handling customer data in a migration assessment.
 - Primary and replica topology, including whether there is an eligible replica
   for a planned switchover or whether a switchover would restart the single
   instance in place.

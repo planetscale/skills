@@ -812,8 +812,8 @@ Recommended automation behavior:
 - Agent intake: anomaly, schema recommendation, backup failure. Use
   `branch.schema_recommendation` to start the Postgres migration PR flow
   when PlanetScale creates a new recommendation.
-- Follow-up queue: completed Insights Agent runs that produce reviewable
-  issues, PRs, or change plans.
+- Follow-up queue: draft issues, PRs, or change plans from completed
+  Insights Agent runs.
 - Audit trail: successful backup completion where RPO/RTO reporting needs evidence.
 - Human approval: any generated Traffic Control, schema, role, network,
   maintenance scheduling, or storage configuration change.

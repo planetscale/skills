@@ -59,14 +59,19 @@ For each recommendation, answer:
 
 ## Engine-specific implementation path
 
+Before approval, return a local draft of the migration and PR or issue,
+including the proposed DDL path for Neki. For the steps below, follow
+`../planetscale-change-gates-and-approval-contract/SKILL.md` before each
+remote action, including testing a migration on a development branch.
+
 ### Vitess
 
 Recommended path:
 
-1. Create or use a development branch, after checking current usage against
+1. Create or select a development branch after checking current usage against
    the database's development branch limit.
-2. Apply the schema change to that branch only after approval.
-3. Open a deploy request only after approval.
+2. Apply the approved schema change to that branch.
+3. Open the deploy request after separate confirmation.
 4. Use deploy request review to inspect schema, shard impact, data-loss warnings, lint errors, and conflicts.
 5. If the schema diff changes after approval, require fresh review. PlanetScale
    dismisses existing approvals, comments with the changes since approval, and
@@ -90,8 +95,6 @@ If a Vitess deploy queue is blocked after a failed deploy or revert, treat
 same explicit approval as other deploy-request state changes. Updating
 auto-apply or auto-delete-branch on an existing deploy request is also a gated
 mutation.
-
-Default output before approval: issue or PR with migration proposal, not a live deploy request.
 
 ### Neki
 
@@ -118,9 +121,6 @@ affected workload runs on primaries, replicas, or the `rdonly`
 read-only-replica target. Do not treat read-only replicas as a failover or
 durability mechanism when evaluating rollout risk.
 
-Default output before approval: migration PR or issue with the Neki DDL path,
-not production native DDL and not a live production managed DDL workflow.
-
 ### Postgres
 
 Recommended path:
@@ -132,8 +132,6 @@ Recommended path:
 4. Open PR.
 5. Apply production migration only after approval.
 6. Use backups/PITR runbook as recovery plan, not as a substitute for migration review.
-
-Default output before approval: migration PR or issue, not production DDL.
 
 ## Codebase correlation
 

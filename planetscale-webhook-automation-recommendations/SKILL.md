@@ -7,11 +7,17 @@ description: Recommend webhook subscriptions and safe automation patterns for Pl
 
 ## Purpose
 
-Review and recommend PlanetScale webhooks that notify humans and trigger safe automation. Do not create or update webhooks without approval.
+Review and recommend PlanetScale webhooks. Before creating, updating or
+deleting each webhook, show the target and exact request with secrets
+redacted. Wait for separate explicit confirmation, even in autonomous mode.
 
 ## Webhook design principle
 
-Webhooks may trigger automation, but automation must produce recommendations, issues, branches, or pull requests by default. It must not directly mutate production databases or production application behavior without explicit human approval.
+A webhook triggers investigation. It does not grant permission to act.
+Before each remote action, follow
+`../planetscale-change-gates-and-approval-contract/SKILL.md`.
+Wait for approval of the concrete plan before any mutation. Leave Class B
+actions and sensitive changes as drafts when no operator can confirm them.
 
 Webhook receivers can use two complementary protections: PlanetScale
 signature verification proves the event came from PlanetScale, and an
@@ -65,7 +71,7 @@ value unchanged with each delivery.
 
 ### Human alerting
 
-Send these to incident or operations channels:
+Recommend routing these events to incident or operations channels:
 
 - `branch.anomaly`
 - `branch.out_of_memory`
@@ -81,7 +87,7 @@ Send these to incident or operations channels:
 
 ### Engineering notification
 
-Send these to Slack, Linear/Jira, or deployment channels:
+Recommend routing these events to Slack, Linear/Jira, or deployment channels:
 
 - `branch.ready`
 - `branch.sleeping`
@@ -109,19 +115,14 @@ Send these to an agent-safe workflow:
 - `keyspace.storage`
 - `insights_agent_run.completed`
 
-Agent output may include, without approval:
+Agents can summarize the evidence and draft a fix, PR, ticket, or incident
+note. Follow Class B before publishing anything, creating a development
+branch, applying a migration there, or opening a deploy request.
 
-- Triage summary, probable cause, linked Insights/query patterns.
-- Recommended schema, code, Traffic Control, or operational change.
-- Pull request against application code.
-- Development branch with DDL or migration applied.
-- Open deploy request into a review-protected branch.
-- Issue or ticket.
-
-Agent output must not cross the review gate on its own: no production
-deploys, PR merges, Traffic Control enforcement, credential rotation, or
-network changes — those require human action or a standing authorization
-per `../planetscale-autonomous-execution-mode/SKILL.md`.
+Keep production deploys, PR merges, Traffic Control enforcement and
+network changes behind their review gates. Credential rotation always
+requires separate confirmation. Standing authorization alone cannot
+approve these actions. See `../planetscale-autonomous-execution-mode/SKILL.md`.
 
 ## Webhook receiver requirements
 
@@ -142,6 +143,9 @@ Recommend only receivers that meet these requirements:
 
 ## Recommended automation flows
 
+These flows describe proposed steps. Confirm each Class B action before
+executing it, including posting to incident channels and testing webhooks.
+
 ### Anomaly to PR flow
 
 1. Receive `branch.anomaly`.
@@ -153,7 +157,7 @@ Recommend only receivers that meet these requirements:
    error-fingerprint-triggered flows.
 5. Locate code path by SQLCommenter tags and repository search.
 6. Classify as schema, code, Traffic Control, or unknown.
-7. Generate report and optional PR.
+7. Generate a report and optional PR draft.
 8. Ask human to approve database-affecting work.
 
 ### Insights Agent run completion flow
@@ -162,10 +166,10 @@ Recommend only receivers that meet these requirements:
 2. Verify signature.
 3. Queue job.
 4. Fetch or read the run details from the event payload.
-5. Convert recommendations into issues, PRs, or reviewable change plans.
+5. Draft issues, PRs, or change plans from the recommendations.
 6. Route `insights_agent_run.skipped` as a no-op record, not an incident.
-7. Route `insights_agent_run.failed` to the workflow owner with the failure
-   context.
+7. Draft an alert for the workflow owner with the failure context for
+   `insights_agent_run.failed`.
 
 ### Schema recommendation to branch/deploy flow
 
@@ -175,11 +179,8 @@ For Vitess:
 2. Fetch recommendation details.
 3. Apply the DDL to a development branch.
 4. Open a pull request with fingerprint, metrics, and expected effect.
-5. Open the deploy request — the DR and PR together are the reviewable
-   unit; opening them requires no approval.
-6. Deploy on human approval, or autonomously under a standing
-   authorization that allowlists this deploy class
-   (`../planetscale-autonomous-execution-mode/SKILL.md`).
+5. Open the deploy request and link it to the PR.
+6. Deploy only within the approved plan and after all required reviews.
 
 For Postgres:
 
@@ -201,8 +202,7 @@ For Neki:
    implications before proposing the workflow.
 5. Open a PR or issue with the migration or managed DDL runbook.
 6. Create, complete, cancel, clean up, or retry production managed DDL workflows
-   only on explicit approval or under a standing authorization that names this
-   class.
+   only within the approved plan and after all required reviews.
 
 ### Deploy request lifecycle flow for Vitess
 
@@ -215,8 +215,8 @@ For Neki:
 
 ### Backup outcome flow
 
-- Notify operations on `backup.failed` for both Postgres and Vitess, and
-  create a retry-safe incident or ticket with the database, branch, backup ID,
+- On `backup.failed` for Postgres or Vitess, draft an operations alert
+  and a retry-safe incident ticket with the database, branch, backup ID,
   and failure time.
 - Record `backup.succeeded` in the recovery audit trail when the team needs
   backup completion evidence for RPO/RTO reporting.

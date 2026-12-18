@@ -251,7 +251,7 @@ Recommend:
 - Use Query Insights and query plans to find unexpected scatter queries before
   changing topology.
 - Schedule agent review of Query Insights, query errors, and schema
-  recommendations; agents produce reports, issues, or PRs by default.
+  recommendations. Return reports and local issue or PR drafts by default.
 
 ## Webhook recommendations for Neki
 

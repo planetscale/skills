@@ -68,9 +68,9 @@ Recommend for every production database:
   noise with the same Insights query-search syntax so the report stays
   aligned with the queries operators intend to review.
 - Use anomalies as alert and automation inputs.
-- For audits, handoffs, or offline analysis, download Query Insights
-  query-pattern reports with `pscale branch query-patterns download` for
-  Postgres or Vitess and keep the CSV with the assessment evidence.
+- For audits, use live Insights or existing report metadata. On Postgres
+  and Vitess, `pscale branch query-patterns download` creates a remote
+  report. Leave it pending until the operator confirms that Class B action.
 
 ### Branch metrics
 
@@ -173,7 +173,8 @@ Recommend:
   `write_insights_agent` only to agents allowed to start/cancel runs or manage
   schedules.
 - Put database targeting and safety rules in `AGENTS.md`.
-- Agents generate PRs/issues/change plans; humans approve database changes.
+- Agents draft PRs, issues, and change plans. Follow the change gates before
+  publishing or making database changes.
 - Propose Insights Agent runs for slow query fingerprints or schema
   recommendations. Show the target and inputs. Explain that the organization
   will be billed and the run may open a PR.
