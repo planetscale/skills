@@ -121,6 +121,15 @@ inspect supported identity providers and required token claims.
 Use `pscale oidc-trust list --org <org> --format json` and
 `pscale oidc-trust show <trust-id> --org <org> --format json` for inventory.
 
+Service tokens can manage OIDC trusts through the API and CLI with two
+organization access permissions: `read_oidc_trusts` (list/get trusts and list
+providers) and `write_oidc_trusts` (create, update, delete trusts). Grant
+`read_oidc_trusts` for inventory; grant `write_oidc_trusts` only to tokens
+explicitly approved to manage CI/agent authentication. A service token can only
+grant permissions on an OIDC trust that it already has, so `write_oidc_trusts`
+cannot mint broader access than the managing token holds, but it can still
+issue short-lived tokens with that token's full access to new workflows.
+
 Creating, updating, or deleting OIDC trusts changes which external workflows can
 exchange OIDC tokens for short-lived PlanetScale service tokens. Treat
 `pscale oidc-trust create`, `update`, and `delete` as credential/auth changes:

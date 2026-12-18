@@ -127,13 +127,56 @@ limits include:
 - Cluster-level objects depending on storage or code local to one Postgres host
   are rejected, including tablespaces, large objects, custom procedural
   language handlers, and `LOAD`.
-- Externally managed Postgres sources cannot be attached directly to Neki
-  migration workflows during Platform Preview; use the supported import path
-  into a Neki-managed unsharded database.
 - Cross-shard transactions do not provide atomic commit across all shards.
 
 Report only limitations that intersect the customer's application, schema,
 queries, import plan, or operating model.
+
+## Imports into Neki
+
+Existing Postgres databases can be imported two ways:
+
+- **Online import with an external shard (recommended for production)**: an
+  external shard connects the Neki branch to the source (any Postgres Neki can
+  reach over TLS, or a PlanetScale Postgres branch in the same organization).
+  Neki routes queries for not-yet-moved tables to the source, copies and
+  streams data with a MoveTables workflow, then switches traffic. With
+  reverse replication, changes stream back to the source so traffic can be
+  switched back until the import is completed.
+- **Offline dump and restore**: `pg_dump`/`pg_restore` into an unsharded Neki
+  database with writes stopped; reshard later.
+
+Check for online imports:
+
+- Source runs PostgreSQL 13+, `wal_level = logical`, accepts TLS, and allows
+  the PlanetScale import IPs for the region.
+- Every imported table has a primary key or a unique index on `NOT NULL`
+  columns; extensions are supported on Neki.
+- The import role has replication, `CREATE` on the source database, and owns
+  (or is granted the owner of) imported tables; reverse replication also needs
+  `SET` on `session_replication_role`. A source role named after the Neki user
+  exists with access to the tables until the switch.
+- Every destination configuration profile is `PS-10` or larger and sized for
+  its busiest shard; the source has spare CPU, I/O, network, and WAL disk
+  headroom at peak.
+- No schema changes on imported tables until the import is completed.
+- Grants plan: the router rejects `GRANT` on tables routed to an external
+  shard; use `skip_grants` only when application roles already have access.
+- Sequences may skip ahead at each switch.
+
+Recommend:
+
+- Run `__neki.move_tables_create` with `"dry_run": true` first, verify
+  application-role reads and writes on Neki, and compare rows with a differ
+  once all streams are streaming before switching traffic.
+- Enable reverse replication for production so `__neki.workflow_reverse_traffic`
+  remains a rollback path; `__neki.workflow_complete` ends that rollback path.
+- After completion, remove the external shard from the data topology before
+  deleting the external shard.
+
+Do not add or delete external shards, change data topology, create MoveTables
+workflows, switch or reverse traffic, or complete an import without approval;
+traffic switches and completion are production cutover operations.
 
 ## Connections, routers, and workload isolation
 

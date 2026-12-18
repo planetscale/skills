@@ -165,7 +165,9 @@ Verified interface notes (recheck against the docs when a command fails):
   `pscale oidc-trust providers show <provider> --org <org>` — inspect
   supported OIDC providers and token claims. Inventory existing trusts with
   `pscale oidc-trust list --org <org>` and
-  `pscale oidc-trust show <trust-id> --org <org>`.
+  `pscale oidc-trust show <trust-id> --org <org>`. With a service token,
+  these require `read_oidc_trusts`; do not request `write_oidc_trusts` for
+  inventory.
 - Service tokens: organization-level list/show endpoints return non-secret
   metadata, including CIDR/IP restrictions when configured. Under
   service-token authentication, token-management CLI commands are blocked; use
