@@ -399,16 +399,18 @@ Without it, report findings and leave the plan pending. Neither the allowlist
 nor PR approval replaces plan approval. While unattended, leave Class B
 writes and other actions requiring separate confirmation pending.
 
-- **Recommendation deployer** (daily): deploy existing
+- **Recommendation deployer** (daily): propose a plan to deploy existing
   deploy requests that match the allowlist — typically "additive DDL,
   PR approved or authored from an open recommendation, normal cutover,
-  deploy with revert window, max N per run" — then verify via schema
-  read-back and an Insights follow-up on the target fingerprint. Per-request
-  aggressive cutover is allowed only when the standing authorization names it
-  and the run status reports that cutover mode before queueing. Destructive
-  DDL deploys autonomously only when the authorization states a
+  deploy with revert window, max N per run". List each deploy request with
+  its schema diff and cutover mode, then wait. Deploy only the requests the
+  operator explicitly approves for this run, and verify via schema
+  read-back and an Insights follow-up on the target fingerprint. Propose
+  per-request aggressive cutover only when the standing authorization names
+  it. Propose destructive DDL only when the authorization states a
   runtime-verifiable bound (e.g. "drop only indexes with zero reads in 30
-  days, confirmed via Insights at run time"). Where the org requires PR
+  days, confirmed via Insights at run time"), and show that evidence in the
+  plan. Meeting the bound does not replace approval. Where the org requires PR
   approval, check it in addition to operator approval of the plan. Before
   deploying or queueing, confirm the deploy request still has approval for the current
   schema diff; a planetscale-bot "changes since approval" comment or a
@@ -418,16 +420,20 @@ writes and other actions requiring separate confirmation pending.
   active deploy touches different tables, avoid pairing two
   resource-intensive migrations, and record the throttler settings for both
   deploy requests.
-- **Branch hygiene** (weekly): delete development branches older than the
-  authorized age bound with no open deploy request; never touch
-  production, protected, or deletion-protected branches, and never disable
-  deletion protection to make a branch eligible for hygiene deletion.
+- **Branch hygiene** (weekly): list development branches older than the
+  authorized age bound with no open deploy request, propose deleting them,
+  and wait. Delete only the branches the operator explicitly approves for
+  this run; never touch production, protected, or deletion-protected
+  branches, and never disable deletion protection to make a branch eligible
+  for hygiene deletion.
   Include the current development branch limit and usage in the report so
   cleanup recommendations are tied to the actual cap.
-- **Warn-budget gardener** (weekly): create warn-mode Traffic Control
-  budgets for newly identified expensive slices matching the allowlist;
-  report warn counts on existing budgets. Enforce mode is never entered
-  autonomously unless the authorization names the specific budget.
+- **Warn-budget gardener** (weekly): propose warn-mode Traffic Control
+  budgets for newly identified expensive slices matching the allowlist, and
+  wait. Create only the budgets the operator explicitly approves for this
+  run. Report warn counts on existing budgets. Propose enforce mode only when
+  the authorization names the specific budget, and enable it only after the
+  operator explicitly approves that change for this run.
 - **Credential expiry review** (daily): flag expired passwords and service
   tokens using last-used IP, location and network-operator metadata where
   available. Delete only when the authorization names the affected role or

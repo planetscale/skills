@@ -234,8 +234,10 @@ Always requires explicit approval:
 - Create, complete, cancel, clean up, or retry Neki managed DDL workflows.
 - Change Neki router groups, configuration profiles, data topology, reference
   table bindings, global secondary indexes, shard count, table placement, or
-  resharding workflows; add or delete Neki external shards, or create, switch,
-  reverse, or complete import (MoveTables) workflows.
+  resharding workflows.
+- Add or delete Neki external shards on non-production branches.
+- Create, start, stop, switch traffic for, reverse, complete, or cancel Neki
+  import (MoveTables) workflows on non-production branches.
 - Create, update, resize, or delete external keyspaces on non-production
   branches.
 - Create, start, stop, complete, cancel, or reverse Vitess MoveTables or
@@ -270,6 +272,11 @@ Requires explicit approval, named target confirmation, rollback plan, and ideall
   tablet control updates.
 - Creating, updating, resizing, or deleting an external keyspace on a
   production branch.
+- Adding or deleting a Neki external shard on a production branch, or changing
+  its data topology to route tables to or from one.
+- Creating, starting, stopping, switching reads or writes for, reversing
+  traffic for, completing, or canceling a Neki import (MoveTables) workflow
+  that affects production traffic or production data.
 - Promoting or restoring branches, or starting a production switchover,
   including a Postgres switchover in the no-replica case where the branch is
   restarted in place.
