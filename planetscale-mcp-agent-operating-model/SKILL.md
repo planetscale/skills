@@ -48,6 +48,17 @@ read-only query, error, anomaly, and recommendation diagnostics, and
 `pscale inspect` provides live read-only database-health checks. Treat their
 output as evidence for the same proposal workflows, not as permission to mutate.
 
+## Skills served by the MCP server
+
+The PlanetScale MCP server serves PlanetScale skills directly. Compatible MCP
+clients, such as Claude, discover and load them on connect with no separate
+installation. They include the skills from `planetscale/skills` plus
+workflows for slow query triage, error investigation, branch health checks,
+safe writes, billing, and cluster sizing. When the server is connected,
+use those skills instead of proposing a local skills-pack install. The
+MCP-served skills follow the same approval gates as this skill: a
+safe-writes workflow does not authorize a write without the approved plan.
+
 ## MCP authentication
 
 PlanetScale MCP can authenticate with either interactive OAuth or a service

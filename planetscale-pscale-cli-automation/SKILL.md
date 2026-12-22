@@ -837,7 +837,9 @@ sent. Get approval under `../planetscale-change-gates-and-approval-contract/SKIL
 
 ## When this skill is not enough
 
-If the PlanetScale skills pack is missing, do not install it in the turn
+If the PlanetScale MCP server is connected, compatible clients already load
+the PlanetScale skills from it with no installation; use those. Otherwise,
+if the PlanetScale skills pack is missing, do not install it in the turn
 that asks for it. Show this command, say that it clones the repository and
 copies skills into agent directories under the home directory, then stop.
 Run it only after the operator's next message approves the command.
