@@ -272,7 +272,8 @@ Requires explicit approval, named target confirmation, rollback plan, and ideall
   tablet control updates.
 - Creating, updating, resizing, or deleting an external keyspace on a
   production branch.
-- Adding or deleting a Neki external shard on a production branch.
+- Adding or deleting a Neki external shard on a production branch, or changing
+  its data topology to route tables to or from one.
 - Creating, starting, stopping, switching reads or writes for, reversing
   traffic for, completing, or canceling a Neki import (MoveTables) workflow
   that affects production traffic or production data.

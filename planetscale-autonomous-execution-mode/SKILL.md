@@ -139,8 +139,8 @@ the first mutation in every run:
      aggressive cutover is needed for one migration, prefer the
      per-deploy-request setting over changing the database default.
    - Before any branch deletion, verify the branch is non-production, has no
-     open deploy request, and is not deletion-protected unless the standing
-     authorization explicitly names disabling protection.
+     open deploy request, and is not deletion-protected unless the approved
+     plan explicitly names disabling protection on that branch.
 4. **One atomic change at a time.** Never batch unrelated mutations into one
    command. Never parallelize Class D steps by default. A Vitess parallel
    deploy lane is permitted only when the standing authorization explicitly
@@ -197,8 +197,8 @@ Maintain an append-only run log for the whole session: timestamp, step ID, comma
 - `../planetscale-change-gates-and-approval-contract/SKILL.md` — the class definitions and pre/post-execution checklists still apply verbatim; a valid risk acknowledgment covers only the agreed scope and never overrides the mandatory confirmations above. Class E rules are unchanged.
 - `../planetscale-safe-orchestrator/SKILL.md` — always pause after presenting the report and plan. Wait for confirmation of the specific change IDs and plan before executing.
 - `../planetscale-schema-recommendations-agent-loop/SKILL.md` — confirm each Class B action before proceeding. Use gated deployments where cutover timing matters and aggressive cutover only when explicitly allowlisted.
-- Branch hygiene must skip deletion-protected branches unless the authorization
-  explicitly names toggling deletion protection and then deleting the branch.
+- Branch hygiene must always skip deletion-protected branches and never
+  disable deletion protection.
 - Credential maintenance must distinguish password metadata/IP allowlist
   updates from rotation or deletion; both still need to be named in scope.
 
